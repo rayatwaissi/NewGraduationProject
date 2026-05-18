@@ -146,6 +146,8 @@
     <Content Include="Content\Site.css" />
     <Content Include="Dashboard.aspx" />
     <Content Include="Default.aspx" />
+    <Content Include="DocLibrary.aspx" />
+    <Content Include="DocView.aspx" />
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Images\IT_College.jpg" />
@@ -182,6 +184,8 @@
     <Content Include="EditPage.aspx" />
     <Content Include="NewTask.aspx" />
     <Content Include="Notifications.aspx" />
+    <Content Include="TrackTask.aspx" />
+    <Content Include="MyTask.aspx" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />
     <Content Include="Scripts\jquery-3.7.0.min.js" />
@@ -209,6 +213,7 @@
     <Content Include="Scripts\WebForms\WebForms.js" />
     <Content Include="Scripts\WebForms\WebParts.js" />
     <Content Include="Scripts\WebForms\WebUIValidation.js" />
+    <Content Include="upload.aspx" />
     <Content Include="Web.config" />
     <Content Include="Bundle.config" />
   </ItemGroup>
@@ -251,6 +256,20 @@
     <Compile Include="Default.aspx.designer.vb">
       <DependentUpon>Default.aspx</DependentUpon>
     </Compile>
+    <Compile Include="DocLibrary.aspx.designer.vb">
+      <DependentUpon>DocLibrary.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DocLibrary.aspx.vb">
+      <DependentUpon>DocLibrary.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="DocView.aspx.designer.vb">
+      <DependentUpon>DocView.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DocView.aspx.vb">
+      <DependentUpon>DocView.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="Global.asax.vb">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
@@ -287,6 +306,13 @@
       <DependentUpon>Site.Master</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="upload.aspx.designer.vb">
+      <DependentUpon>upload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="upload.aspx.vb">
+      <DependentUpon>upload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="ViewSwitcher.ascx.vb">
       <DependentUpon>ViewSwitcher.ascx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -320,6 +346,20 @@
     </Compile>
     <Compile Include="Notifications.aspx.vb">
       <DependentUpon>Notifications.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="TrackTask.aspx.designer.vb">
+      <DependentUpon>TrackTask.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="TrackTask.aspx.vb">
+      <DependentUpon>TrackTask.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="MyTask.aspx.designer.vb">
+      <DependentUpon>MyTask.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MyTask.aspx.vb">
+      <DependentUpon>MyTask.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
   </ItemGroup>

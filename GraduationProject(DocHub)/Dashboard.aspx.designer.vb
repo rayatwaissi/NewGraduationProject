@@ -23,15 +23,6 @@ Partial Public Class Dashboard
     Protected WithEvents lblUserName As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''lblUserRole control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents lblUserRole As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
     '''lblDeptNum control.
     '''</summary>
     '''<remarks>
