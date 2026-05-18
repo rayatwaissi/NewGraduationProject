@@ -146,6 +146,8 @@
     <Content Include="Content\Site.css" />
     <Content Include="Dashboard.aspx" />
     <Content Include="Default.aspx" />
+    <Content Include="DocLibrary.aspx" />
+    <Content Include="DocView.aspx" />
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Images\IT_College.jpg" />
@@ -211,6 +213,7 @@
     <Content Include="Scripts\WebForms\WebForms.js" />
     <Content Include="Scripts\WebForms\WebParts.js" />
     <Content Include="Scripts\WebForms\WebUIValidation.js" />
+    <Content Include="upload.aspx" />
     <Content Include="Web.config" />
     <Content Include="Bundle.config" />
   </ItemGroup>
@@ -253,6 +256,20 @@
     <Compile Include="Default.aspx.designer.vb">
       <DependentUpon>Default.aspx</DependentUpon>
     </Compile>
+    <Compile Include="DocLibrary.aspx.designer.vb">
+      <DependentUpon>DocLibrary.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DocLibrary.aspx.vb">
+      <DependentUpon>DocLibrary.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="DocView.aspx.designer.vb">
+      <DependentUpon>DocView.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DocView.aspx.vb">
+      <DependentUpon>DocView.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="Global.asax.vb">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
@@ -287,6 +304,13 @@
     </Compile>
     <Compile Include="Site.Master.vb">
       <DependentUpon>Site.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="upload.aspx.designer.vb">
+      <DependentUpon>upload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="upload.aspx.vb">
+      <DependentUpon>upload.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ViewSwitcher.ascx.vb">

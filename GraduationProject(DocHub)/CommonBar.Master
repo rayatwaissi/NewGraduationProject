@@ -12,10 +12,71 @@
      <link rel="stylesheet"
      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
+        :root {
+    --white: #ffffff;
+    --blue-50: #eff6ff;
+    --blue-100: #dbeafe;
+    --blue-600: #2563eb;
+    --blue-700: #1d4ed8;
+    --blue-800: #1e40af;
+    --blue-900: #1e3a8a;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+    --radius-lg: 12px;
+}
+
+.card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--gray-200);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 18px;
+}
+
+.card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--gray-100);
+}
+
+.card-header h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--gray-900);
+    margin: 0;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.topbar-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gray-900);
+}
+
+.topbar-right {
+    display: flex;
+    gap: 8px;
+}
+
+.content-area {
+    max-width: 1200px;
+}
         * {
     box-sizing: border-box;
-    margin: 0;        /* ← شيل كل الـ margin الافتراضي */
-    padding: 0;       /* ← شيل كل الـ padding الافتراضي */
+    margin: 0;
+    padding: 0;      
 }
         body {
             font-family: 'DM Sans', sans-serif;
@@ -36,7 +97,7 @@
 
         .sideBar {
              width: 220px;
-    min-height: calc(100vh - 70px);  /* ← يمتد لآخر الصفحة */
+    min-height: calc(100vh - 70px);  /* يمتد لآخر الصفحة */
     background-color: #0f70b7;
     border-top: 3px outset #1167a6;
     display: flex;
@@ -123,52 +184,51 @@
                 <div class="menu">
                     <asp:Panel ID="dashboard" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnkDashboard" runat="server" CssClass="menuBtn">Dashboard</asp:LinkButton>
+                            <asp:HyperLink ID="lnkDashboard" runat="server" CssClass="menuBtn" NavigateUrl="~/Dashboard.aspx">Dashboard</asp:HyperLink>
                         </div>
                     </asp:Panel>
 
                     <asp:Panel ID="Dlibrary" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnkDocLib" runat="server" CssClass="menuBtn">Document Library</asp:LinkButton>
+                            <asp:HyperLink ID="lnkDocLib" runat="server" CssClass="menuBtn" NavigateUrl="~/DocLibrary.aspx">Document Library</asp:HyperLink>
                         </div>
                     </asp:Panel>
 
                     <asp:Panel ID="UploadD" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnkUpload" runat="server" CssClass="menuBtn">Upload Document</asp:LinkButton>
+                            <asp:HyperLink ID="lnkUpload" runat="server" CssClass="menuBtn" NavigateUrl="~/upload.aspx">Upload Document</asp:HyperLink>
                         </div>
                     </asp:Panel>
 
                     <asp:Panel ID="TrackTask" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnkTrack" runat="server" CssClass="menuBtn">Track Task</asp:LinkButton>
+                            <asp:HyperLink ID="lnkTrack" runat="server" CssClass="menuBtn" NavigateUrl="~/TrackTask.aspx">Track Task</asp:HyperLink>
                         </div>
                     </asp:Panel>
 
                     <asp:Panel ID="NewTask" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnknewRequest" runat="server" CssClass="menuBtn">New Task</asp:LinkButton>
+                            <asp:HyperLink ID="lnknewRequest" runat="server" CssClass="menuBtn" NavigateUrl="~/NewTask.aspx">New Task</asp:HyperLink>
                         </div>
                     </asp:Panel>
 
                     <asp:Panel ID="notid" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnkNotifications" runat="server" CssClass="menuBtn">Notifications</asp:LinkButton>
+                            <asp:HyperLink ID="lnkNotifications" runat="server" CssClass="menuBtn" NavigateUrl="~/Notifications.aspx">Notifications</asp:HyperLink>
                         </div>
                     </asp:Panel>
                     <asp:Panel ID="myTask" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnkmyTask" runat="server" CssClass="menuBtn">My Task</asp:LinkButton>
+                            <asp:HyperLink ID="lnkmyTask" runat="server" CssClass="menuBtn" NavigateUrl="~/MyTask.aspx">My Task</asp:HyperLink>
                         </div>
                     </asp:Panel>
                     <asp:Panel ID="users" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnkUsers" runat="server" CssClass="menuBtn">Users</asp:LinkButton>
-                        </div>
+                            <asp:HyperLink ID="lnkUsers" runat="server" CssClass="menuBtn" NavigateUrl="~/Users.aspx">Users</asp:HyperLink>                        </div>
                     </asp:Panel>
                     <asp:Panel ID="RBin" runat="server">
                         <div class="menuItem">
-                            <asp:LinkButton ID="lnkRecycleBin" runat="server" CssClass="menuBtn">Recycle Bin</asp:LinkButton>
+                            <asp:HyperLink ID="lnkRecycleBin" runat="server" CssClass="menuBtn" NavigateUrl="~/RecycleBin.aspx">Recycle Bin</asp:HyperLink>
                         </div>
                     </asp:Panel>
                 </div>

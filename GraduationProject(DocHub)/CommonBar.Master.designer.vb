@@ -47,7 +47,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnkDashboard As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkDashboard As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''Dlibrary control.
@@ -65,7 +65,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnkDocLib As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkDocLib As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''UploadD control.
@@ -83,7 +83,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnkUpload As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkUpload As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''TrackTask control.
@@ -101,7 +101,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnkTrack As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkTrack As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''NewTask control.
@@ -119,7 +119,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnknewRequest As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnknewRequest As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''notid control.
@@ -137,7 +137,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnkNotifications As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkNotifications As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''myTask control.
@@ -155,7 +155,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnkmyTask As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkmyTask As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''users control.
@@ -173,7 +173,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnkUsers As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkUsers As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''RBin control.
@@ -191,7 +191,7 @@ Partial Public Class CommonBar
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lnkRecycleBin As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkRecycleBin As Global.System.Web.UI.WebControls.HyperLink
 
     '''<summary>
     '''lblname control.
