@@ -26,4 +26,12 @@
         Response.Redirect("NewTask.aspx")
 
     End Sub
+
+    Protected Sub lnkmyTask_Click(sender As Object, e As EventArgs) Handles lnkmyTask.Click
+        Response.Redirect("MyTask.aspx")
+    End Sub
+
+    Protected Sub lnkTrack_Click(sender As Object, e As EventArgs) Handles lnkTrack.Click
+        Response.Redirect("TrackTask.aspx")
+    End Sub
 End Class
