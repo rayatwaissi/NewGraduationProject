@@ -5,7 +5,7 @@ Imports System.Configuration
 Public Class TrackTask
     Inherits System.Web.UI.Page
 
-    Private Const PageSize As Integer = 4
+    Private Const PageSize As Integer = 3
     Private ReadOnly ConnStr As String =
         ConfigurationManager.ConnectionStrings("DocHubDB").ConnectionString
 
@@ -33,6 +33,17 @@ Public Class TrackTask
         End Get
     End Property
 
+    Private ReadOnly Property IsDeptHead As Boolean
+        Get
+            Return CurrentRoleID = 5
+        End Get
+    End Property
+
+    Private ReadOnly Property IsQualityLiaison As Boolean
+        Get
+            Return CurrentRoleID = 6
+        End Get
+    End Property
     ' ───────────────────────────────────────────────
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
         If CurrentUserID = 0 Then
@@ -56,7 +67,7 @@ Public Class TrackTask
             " & If(search <> "", "AND dt.RequestedDocName LIKE @Search", "")
 
         Using cmd As New SqlCommand(sql, conn)
-            cmd.CommandTimeout = 30
+            cmd.CommandTimeout = 60
             If Not CanSeeAll Then cmd.Parameters.AddWithValue("@DeptID", CurrentDeptID)
             If search <> "" Then cmd.Parameters.AddWithValue("@Search", "%" & search & "%")
             Return CInt(cmd.ExecuteScalar())
@@ -70,35 +81,43 @@ Public Class TrackTask
         Dim totalCount As Integer = 0
         Dim tasks As New DataTable()
 
-        ' ── SQL بدون COUNT(*) OVER() ──
-        Dim sql As String = "
-            SELECT
-                dt.TaskID,
-                dt.RequestedDocName,
-                dt.Deadline,
-                dt.MicrosoftFormLink,
-                p.ProgramName,
-                d.DeptName,
-                c.CategoryName,
-                u.FullName AS CreatedByName,
-                COUNT(ta.AssigneeID)                              AS TotalAssignees,
-                SUM(CASE WHEN ta.Status='Done' THEN 1 ELSE 0 END) AS DoneAssignees
-            FROM Document_Tasks dt
-            LEFT JOIN Programs      p  ON dt.ProgramID  = p.ProgramID
-            LEFT JOIN Departments   d  ON dt.DeptID     = d.DeptID
-            LEFT JOIN Categories    c  ON dt.CategoryID = c.CategoryID
-            LEFT JOIN Users         u  ON dt.CreatedBy  = u.UserID
-            LEFT JOIN Task_Assignees ta ON ta.TaskID    = dt.TaskID
-            WHERE 1=1
-            " & If(Not CanSeeAll, "AND dt.DeptID = @DeptID", "") & "
-            " & If(search <> "", "AND dt.RequestedDocName LIKE @Search", "") & "
-            GROUP BY
-                dt.TaskID, dt.RequestedDocName, dt.Deadline,
-                dt.MicrosoftFormLink, p.ProgramName, d.DeptName,
-                c.CategoryName, u.FullName
-            ORDER BY dt.Deadline ASC
-            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY"
 
+        Dim sqlWhere As String = "WHERE 1=1 "
+        If IsDeptHead Then
+            ' رئيس القسم: بس التاسكات اللي هو أنشأها
+            sqlWhere &= "AND dt.CreatedBy = @UserID AND dt.DeptID = @DeptID "
+        ElseIf IsQualityLiaison Then
+            ' ضابط الارتباط: كل تاسكات قسمه بغض النظر مين أنشأها
+            sqlWhere &= "AND dt.DeptID = @DeptID "
+        End If
+        If search <> "" Then
+            sqlWhere &= "AND dt.RequestedDocName LIKE @Search "
+        End If
+
+        Dim sql As String = "
+    SELECT
+        dt.TaskID,
+        dt.RequestedDocName,
+        dt.Deadline,
+        dt.MicrosoftFormLink,
+        p.ProgramName,
+        c.CategoryName,
+        d.DeptName,
+        u.FullName AS CreatedByName,
+        COUNT(ta.AssigneeID) AS TotalAssignees,
+        SUM(CASE WHEN ta.Status='Done' THEN 1 ELSE 0 END) AS DoneAssignees,
+        COUNT(*) OVER() AS TotalCount
+         FROM Document_Tasks dt
+         LEFT JOIN Programs       p  ON dt.ProgramID = p.ProgramID
+         LEFT JOIN Categories    c  ON dt.CategoryID = c.CategoryID
+         LEFT JOIN Departments    d  ON dt.DeptID    = d.DeptID
+         LEFT JOIN Users          u  ON dt.CreatedBy = u.UserID
+          LEFT JOIN Task_Assignees ta ON ta.TaskID    = dt.TaskID
+          " & sqlWhere & "
+               GROUP BY dt.TaskID, dt.RequestedDocName, dt.Deadline,
+             dt.MicrosoftFormLink, p.ProgramName, c.CategoryName,d.DeptName, u.FullName
+              ORDER BY dt.Deadline ASC
+              OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY"
         Using conn As New SqlConnection(ConnStr)
             conn.Open()
 
@@ -116,9 +135,16 @@ Public Class TrackTask
 
             ' ── ثانياً: نجيب الـ tasks للصفحة الحالية فقط ──
             Using cmd As New SqlCommand(sql, conn)
-                cmd.CommandTimeout = 30
-                If Not CanSeeAll Then cmd.Parameters.AddWithValue("@DeptID", CurrentDeptID)
-                If search <> "" Then cmd.Parameters.AddWithValue("@Search", "%" & search & "%")
+                cmd.CommandTimeout = 60
+                If IsDeptHead Then
+                    cmd.Parameters.AddWithValue("@UserID", CurrentUserID)
+                    cmd.Parameters.AddWithValue("@DeptID", CurrentDeptID)
+                ElseIf IsQualityLiaison Then
+                    cmd.Parameters.AddWithValue("@DeptID", CurrentDeptID)
+                End If
+                If search <> "" Then
+                    cmd.Parameters.AddWithValue("@Search", "%" & search & "%")
+                End If
                 cmd.Parameters.AddWithValue("@Offset", offset)
                 cmd.Parameters.AddWithValue("@PageSize", PageSize)
                 Using da As New SqlDataAdapter(cmd)
@@ -168,6 +194,7 @@ Public Class TrackTask
             SELECT
                 ta.TaskID,
                 ta.AssigneeID,
+                ta.CompletedAt,
                 u.FullName,
                 ta.CanUpload,
                 ta.CanEdit,
@@ -185,7 +212,7 @@ Public Class TrackTask
         Using conn As New SqlConnection(ConnStr)
             conn.Open()
             Using cmd As New SqlCommand(sql, conn)
-                cmd.CommandTimeout = 30
+                cmd.CommandTimeout = 60
                 Dim allRows As New DataTable()
                 Using da As New SqlDataAdapter(cmd)
                     da.Fill(allRows)
@@ -274,10 +301,8 @@ Public Class TrackTask
         Dim formLink As String = If(IsDBNull(row("FormLink")), "", row("FormLink").ToString())
         Dim status As String = row("Status").ToString()
         Dim docName As String = If(IsDBNull(row("UploadedDocName")), "", row("UploadedDocName").ToString())
-
         Dim lblAvatar As Label = CType(e.Item.FindControl("lblAvatar"), Label)
-        Dim colors() As String = {"#1565c0", "#00897b", "#6a1b9a", "#e65100", "#c62828", "#2e7d32", "#0277bd"}
-        lblAvatar.Style("background") = colors(Math.Abs(fullName.GetHashCode()) Mod colors.Length)
+        lblAvatar.Style("background") = "#3F7CAC"
         Dim parts() As String = fullName.Trim().Split(" "c)
         Dim initials As String = ""
         If parts.Length >= 2 Then
@@ -306,7 +331,7 @@ Public Class TrackTask
             End If
         ElseIf canEdit Then
             If status = "Done" AndAlso docName <> "" Then
-                lblFile.Text = "<a href='ViewDocument.aspx?docID=" & row("UploadedDocID").ToString() & "' target='_blank' class='fileBtn'>📄 " & Server.HtmlEncode(docName) & "</a>"
+                lblFile.Text = "<a href='DocView.aspx?docID=" & row("UploadedDocID").ToString() & "' target='_blank' class='fileBtn'>📄 " & Server.HtmlEncode(docName) & "</a>"
             ElseIf status = "Done" Then
                 lblFile.Text = "<span class='reviewed'>✅ Edit Submitted</span>"
             Else
@@ -314,7 +339,7 @@ Public Class TrackTask
             End If
         Else
             If status = "Done" AndAlso docName <> "" Then
-                lblFile.Text = "<a href='ViewDocument.aspx?docID=" & row("UploadedDocID").ToString() & "' target='_blank' class='fileBtn'>📄 " & Server.HtmlEncode(docName) & "</a>"
+                lblFile.Text = "<a href='DocView.aspx?docID=" & row("UploadedDocID").ToString() & "' target='_blank' class='fileBtn'>📄 " & Server.HtmlEncode(docName) & "</a>"
             ElseIf status = "Done" Then
                 lblFile.Text = "<span class='reviewed'>✅ Uploaded</span>"
             Else
@@ -327,6 +352,16 @@ Public Class TrackTask
             lblSt.CssClass = "statusDone" : lblSt.Text = "✅ Done"
         Else
             lblSt.CssClass = "statusPend" : lblSt.Text = "⏳ Pending"
+        End If
+
+        ' Completed At
+        Dim lblCompletedAt As Label = CType(e.Item.FindControl("lblCompletedAt"), Label)
+        If status = "Done" AndAlso Not IsDBNull(row("CompletedAt")) Then
+            lblCompletedAt.Text = Convert.ToDateTime(row("CompletedAt")).ToString("MMM dd, yyyy")
+
+        Else
+            lblCompletedAt.Text = "Not yet"
+
         End If
     End Sub
 

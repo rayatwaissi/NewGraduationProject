@@ -9,14 +9,16 @@
         .searchBar      { display:flex; gap:10px; margin-bottom:16px; align-items:center; }
         .searchInput    { flex:1; max-width:380px; padding:9px 14px; border:1.5px solid #d5ddea; border-radius:8px; font-size:13px; color:#0a2241; background:white; }
         .searchBtn      { background:#0f70b7; color:white; border:none; border-radius:8px; padding:9px 18px; font-size:13px; cursor:pointer; }
-        .taskCard       { background:white; border-radius:10px; border:1.5px solid #d5ddea; margin-bottom:18px; }
+        .taskCard       { background:white; border-radius:10px; border:1.5px solid #3d5283; margin-bottom:18px; }
         .taskHeader     { display:flex; justify-content:space-between; align-items:center; padding:13px 20px; border-bottom:1px solid #eef1f6; }
         .taskName       { font-size:15px; font-weight:600; color:#0a2241; }
         .taskHeaderRight{ display:flex; align-items:center; gap:10px; }
-        .badge          { border-radius:20px; padding:3px 12px; font-size:11px; font-weight:500; }
+        .badge          { border-radius:20px; padding:3px 12px; font-size:11px; font-weight:500; margin-right:auto;margin-left :auto;}
         .badge-progress { background:#fff3e0; color:#e65100; }
         .badge-done     { background:#e8f5e9; color:#2e7d32; }
-        .taskMeta       { display:flex; gap:30px; padding:9px 20px; background:#fafbfd; border-bottom:1px solid #eef1f6; font-size:12px; color:#555; flex-wrap:wrap; }
+        .taskMeta       { display: grid; grid-template-columns: repeat(3, 1fr);gap: 12px 30px; padding: 9px 20px;background: #fafbfd; border-bottom: 1px solid #eef1f6; font-size: 12px; color: #555; max-width: 100%; margin: 0 auto; }
+        .taskMetaWrapper {display: flex;justify-content: center;background: #fafbfd;}
+
         .taskMeta b     { color:#0a2241; }
         .deadlineWarn   { color:#e53935; font-weight:600; }
         .deadlineOverdue{ color:#b71c1c; font-weight:700; }
@@ -24,8 +26,8 @@
         .progressBar    { height:6px; background:#e8edf3; border-radius:4px; }
         .progressFill   { height:100%; border-radius:4px; }
         .progressLabel  { font-size:11px; color:#888; margin-top:4px; }
-        .tableHeader    { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; padding:8px 20px; background:#f1f3f5; border-top:1px solid #e0e5ed; border-bottom:1.5px solid #d5ddea; font-size:13px; font-weight:600; color:#607d8b; text-transform:uppercase; letter-spacing:1.5px; }
-        .assigneeRow    { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; padding:10px 20px; border-bottom:1px solid #f0f4f8; align-items:center; font-size:11px; }
+        .tableHeader    { display:grid; grid-template-columns:1fr 1fr 1fr 1fr 1fr; padding:8px 20px; background:#f1f3f5; border-top:1px solid #e0e5ed; border-bottom:1.5px solid #d5ddea; font-size:13px; font-weight:600; color:#607d8b; text-transform:uppercase; letter-spacing:1.5px;  }
+        .assigneeRow    { display:grid; grid-template-columns:1fr 1fr 1fr 1fr 1fr; padding:10px 20px; border-bottom:1px solid #f0f4f8; align-items:center; font-size:11px; }
         .assigneeRow:last-child { border-bottom:none; }
         .assigneeRow:hover      { background:#f7f9fb; }
         .avatar         { width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:600; color:white; margin-right:8px; flex-shrink:0; }
@@ -44,16 +46,7 @@
         .btnPag         { background:white; color:#0f70b7; border:1.5px solid #0f70b7; border-radius:8px; padding:7px 18px; font-size:13px; cursor:pointer; }
         .btnPag:hover   { background:#0f70b7; color:white; }
         .pageInfo       { font-size:13px; color:#607d8b; }
-   .linkBtn {
-    background: #f3e5f5;
-    color: #6a1b9a;
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 500;
-    text-decoration: none;
-    display: inline-block;
-}
+   .linkBtn { background: #f3e5f5;  color: #6a1b9a; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;text-decoration: none; display: inline-block;}
 
 .fileBtn {
     background: #e3f2fd;
@@ -96,6 +89,7 @@
                         <asp:Label ID="lblBadge" runat="server" />
                     </div>
                 </div>
+                <div class="taskMetaWrapper">
 
                 <div class="taskMeta">
                     <span><b>Department:</b>
@@ -113,7 +107,7 @@
                     <span><b>Progress:</b>
                         <asp:Label ID="lblProgress" runat="server" /></span>
                 </div>
-
+                    </div>
                 <div class="progressWrap">
                     <div class="progressBar">
                         <asp:Panel ID="pnlProgressFill" runat="server" CssClass="progressFill" />
@@ -126,6 +120,8 @@
                     <div>Task Type</div>
                     <div>Document / Link</div>
                     <div>Status</div>
+                    <div>Completed At</div>
+
                 </div>
 
                 <asp:Repeater ID="rptAssignees" runat="server"
@@ -142,6 +138,8 @@
                                 <asp:Literal ID="lblFileStatus" runat="server" /></div>
                             <div>
                                 <asp:Label ID="lblStatus" runat="server" /></div>
+                           <div><asp:Label ID="lblCompletedAt" runat="server" /></div>
+
                         </div>
                     </ItemTemplate>
                 </asp:Repeater>
