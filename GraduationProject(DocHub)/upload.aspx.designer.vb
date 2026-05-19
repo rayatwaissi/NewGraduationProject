@@ -50,6 +50,33 @@ Partial Public Class upload
     Protected WithEvents hfSelectedDepts As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
+    '''hfSelectedPersonID control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents hfSelectedPersonID As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''TaskSection control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents TaskSection As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>
+    '''ddlTasks control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents ddlTasks As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''fuDocument control.
     '''</summary>
     '''<remarks>
@@ -149,22 +176,13 @@ Partial Public Class upload
     Protected WithEvents repLiaison As Global.System.Web.UI.WebControls.Repeater
 
     '''<summary>
-    '''upPopup control.
+    '''hfAccessListJSON control.
     '''</summary>
     '''<remarks>
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents upPopup As Global.System.Web.UI.UpdatePanel
-
-    '''<summary>
-    '''upPersonSearch control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents upPersonSearch As Global.System.Web.UI.UpdatePanel
+    Protected WithEvents hfAccessListJSON As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
     '''txtPersonSearch control.
@@ -174,6 +192,15 @@ Partial Public Class upload
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents txtPersonSearch As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''upPersonSearch control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents upPersonSearch As Global.System.Web.UI.UpdatePanel
 
     '''<summary>
     '''repPersonList control.
@@ -192,15 +219,6 @@ Partial Public Class upload
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents btnPopupCancel As Global.System.Web.UI.WebControls.Button
-
-    '''<summary>
-    '''btnPopupAdd control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents btnPopupAdd As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''btnCancel control.
