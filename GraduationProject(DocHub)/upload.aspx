@@ -49,65 +49,128 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-    <script>
-        const selected = new Set();
+ <script>
 
-        function toggleDept(el, key) {
-            if (selected.has(key)) {
-                selected.delete(key);
-                el.style.borderBottom = '3px solid transparent';
-                el.style.background = '';
-            } else {
-                selected.add(key);
-                el.style.borderBottom = '3px solid #16a34a';
-                el.style.background = '#f0fdf4';
-            }
-            document.getElementById('<%= hfSelectedDepts.ClientID %>').value = Array.from(selected).join(',');
+     function addPersonToList() {
+         const id = document.getElementById('<%= hfSelectedPersonID.ClientID %>').value;
+         const name = document.getElementById('<%= hfSelectedPerson.ClientID %>').value;
+    const role = document.getElementById('<%= hfSelectedRole.ClientID %>').value;
+    if (!name) return;
+    const existing = document.querySelectorAll('[data-person-id="' + id + '"]');
+    if (existing.length > 0) { closePopup(); return; }
+    const div = document.createElement('div');
+    div.setAttribute('data-person-id', id);
+    div.style = 'display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--gray-100)';
+         div.innerHTML = `
+    <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">${name}</div>
+        <div style="font-size:11px;color:var(--gray-400)">${role}</div>
+    </div>
+    <select style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px">
+        <option value="View">View Only</option>
+        <option value="Download">View + Download</option>
+        <option value="Edit">Edit</option>
+        <option value="Full">Full Access</option>
+    </select>
+    <button type="button" onclick="removePerson(this)"
+        style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;padding:0 5px;">&times;</button>`;
+    document.getElementById('manualAccessList').appendChild(div);
+    updateAccessJSON();
+    closePopup();
+     }
+
+
+     function removePerson(btn) {
+         btn.closest('[data-person-id]').remove();
+         updateAccessJSON();
+     }
+
+function updateAccessJSON() {
+    const items = document.querySelectorAll('[data-person-id]');
+    const list = [];
+    items.forEach(item => {
+        list.push({
+            PersonID: item.getAttribute('data-person-id'),
+            AccessLevel: item.querySelector('select').value
+        });
+    });
+    document.getElementById('<%= hfAccessListJSON.ClientID %>').value = JSON.stringify(list);
+}
+
+
+
+     function searchPersons(value) {
+         __doPostBack('<%= txtPersonSearch.UniqueID %>', value);
+     }
+
+     const selected = new Set();
+
+     function toggleDept(el, key) {
+         if (selected.has(key)) {
+             selected.delete(key);
+             el.style.borderBottom = '3px solid transparent';
+             el.style.background = '';
+         } else {
+             selected.add(key);
+             el.style.borderBottom = '3px solid #16a34a';
+             el.style.background = '#f0fdf4';
+         }
+         document.getElementById('<%= hfSelectedDepts.ClientID %>').value = Array.from(selected).join(',');
         __doPostBack('<%= upLiaison.ClientID %>', '');
-        }
+     }
 
-        function toggleAll(chk) {
-            const depts = document.querySelectorAll('[id^="dept-"]');
-            depts.forEach(el => {
-                const key = el.id.replace('dept-', '');
-                if (chk.checked) {
-                    selected.add(key);
-                    el.style.borderBottom = '3px solid #16a34a';
-                    el.style.background = '#f0fdf4';
-                } else {
-                    selected.delete(key);
-                    el.style.borderBottom = '3px solid transparent';
-                    el.style.background = '';
-                }
-            });
-            document.getElementById('<%= hfSelectedDepts.ClientID %>').value = Array.from(selected).join(',');
+     function toggleAll(chk) {
+         const depts = document.querySelectorAll('[id^="dept-"]');
+         depts.forEach(el => {
+             const key = el.id.replace('dept-', '');
+             if (chk.checked) {
+                 selected.add(key);
+                 el.style.borderBottom = '3px solid #16a34a';
+                 el.style.background = '#f0fdf4';
+             } else {
+                 selected.delete(key);
+                 el.style.borderBottom = '3px solid transparent';
+                 el.style.background = '';
+             }
+         });
+         document.getElementById('<%= hfSelectedDepts.ClientID %>').value = Array.from(selected).join(',');
         __doPostBack('<%= upLiaison.ClientID %>', '');
-        }
+     }
 
-        function showAddPersonPopup() {
-            document.getElementById('addPersonPopup').style.display = 'flex';
-        }
+     function showAddPersonPopup() {
+         document.getElementById('addPersonPopup').style.display = 'flex';
+     }
 
-        function closePopup() {
-            document.getElementById('addPersonPopup').style.display = 'none';
-            document.getElementById('<%= txtPersonSearch.ClientID %>').value = '';
+     function closePopup() {
+         document.getElementById('addPersonPopup').style.display = 'none';
+         document.getElementById('<%= txtPersonSearch.ClientID %>').value = '';
         document.getElementById('<%= hfSelectedPerson.ClientID %>').value = '';
         document.getElementById('<%= hfSelectedRole.ClientID %>').value = '';
     }
 
-    function selectPerson(el, name, role) {
+    function selectPerson(el, id, name, role) {
         document.querySelectorAll('.person-item').forEach(d => d.style.background = '');
         el.style.background = 'var(--blue-50)';
+        document.getElementById('<%= hfSelectedPersonID.ClientID %>').value = id;
         document.getElementById('<%= hfSelectedPerson.ClientID %>').value = name;
         document.getElementById('<%= hfSelectedRole.ClientID %>').value = role;
-        }
-    </script>
+    }
+
+    window.onload = function() {
+        document.getElementById('<%= fuDocument.ClientID %>').onchange = function () {
+             if (this.files && this.files[0]) {
+                 document.getElementById('fileNameDisplay').innerHTML =
+                     '<strong>' + this.files[0].name + '</strong>';
+             }
+         };
+     };
+ </script>
 
 <asp:ScriptManager ID="ScriptManager1" runat="server"/>
 <asp:HiddenField ID="hfSelectedPerson" runat="server"/>
 <asp:HiddenField ID="hfSelectedRole" runat="server"/>
 <asp:HiddenField ID="hfSelectedDepts" runat="server"/>
-
+    <asp:HiddenField ID="hfSelectedPersonID" runat="server"/> 
 <div id="page-dean-upload" class="page">
   <div class="app-layout">
     <main class="main-content">
@@ -121,23 +184,44 @@
           <div class="card-header">
             <h3>New Document</h3>
           </div>
-          <div class="card-body">
+<div class="card-body">
 
-            <!-- Upload -->
-            <asp:FileUpload ID="fuDocument" runat="server" Style="display:none"/>
-            <div class="upload-zone" style="margin-bottom:18px;"
-                 onclick="document.getElementById('<%= fuDocument.ClientID %>').click()">
-              <div class="upload-icon">&#128194;</div>
-              <p><strong>Drag & drop your file here</strong></p>
-              <p style="margin-top:3px;font-size:12.5px;color:var(--gray-500);">
-                or <strong style="color:var(--blue-600)">Browse Files</strong> · PDF, Word, Excel
-              </p>
-            </div>
+ <asp:Panel ID="TaskSection" runat="server">
+    <div class="form-group">
+        <asp:Label runat="server"
+            CssClass="form-label"
+            Text="Select Upload Task" />
+        <asp:DropDownList
+            ID="ddlTasks"
+            runat="server"
+            CssClass="form-control"
+            AutoPostBack="true"
+            OnSelectedIndexChanged="ddlTasks_SelectedIndexChanged">
+        </asp:DropDownList>
+    </div>
+</asp:Panel>
+ <asp:FileUpload ID="fuDocument" runat="server" Style="display:none"/>
+<div class="upload-zone" style="margin-bottom:18px;cursor:pointer;"
+     onclick="document.getElementById('<%= fuDocument.ClientID %>').click()">
+  <div class="upload-icon">&#128194;</div>
+  <p id="fileNameDisplay"><strong>Drag & drop your file here</strong></p>
+  <p style="margin-top:3px;font-size:12.5px;color:var(--gray-500);">
+    or <strong style="color:var(--blue-600)">Browse Files</strong> · PDF, Word, Excel
+  </p>
+</div>
 
             <!-- Document Info -->
             <div style="font-size:11.5px;font-weight:700;color:var(--blue-700);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px;">
               Document Information
             </div>
+
+
+
+
+
+
+
+
 
             <div class="grid-3">
                 <!--Doc Name -->
@@ -182,59 +266,63 @@
               </div>
 
               <div style="display:flex;border-bottom:1px solid var(--gray-200);">
-                <asp:Repeater ID="repDepts" runat="server">
-                  <ItemTemplate>
-                    <div id='dept-<%# Eval("DeptCode") %>'
-                         onclick='toggleDept(this,"<%# Eval("DeptCode") %>")'
-                         class="dept-item">
-                      <div style="font-size:14px;font-weight:700;"><%# Eval("DeptCode") %></div>
-                      <div style="font-size:11px;color:var(--gray-400);"><%# Eval("DeptName") %></div>
-                    </div>
-                  </ItemTemplate>
-                </asp:Repeater>
+              <asp:Repeater ID="repDepts" runat="server">
+  <ItemTemplate>
+    <div id='dept-<%# Eval("DeptCode") %>'
+     onclick='toggleDept(this,"<%# Eval("DeptCode") %>")'
+         class="dept-item">
+      <div style="font-size:13px;font-weight:600;"><%# Eval("DeptName") %></div>
+    </div>
+  </ItemTemplate>
+</asp:Repeater>
               </div>
 
               <!-- Access List Header -->
               <div style="padding:9px 14px;background:var(--gray-50);border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between;">
                 <asp:Label runat="server" style="font-size:11px;font-weight:700;color:var(--gray-500);" Text="ACCESS LIST"/>
-                <asp:Button ID="btnAddPerson" runat="server" CssClass="btn btn-outline btn-sm"
-            Text="+ Add Person"
-            OnClick="btnAddPerson_Click"
-            OnClientClick="showAddPersonPopup();"/>
+              <asp:Button ID="btnAddPerson" runat="server" CssClass="btn btn-outline btn-sm"
+    Text="+ Add Person"
+    OnClientClick="showAddPersonPopup(); return false;"
+    CausesValidation="false"/>
               </div>
             <!--Access List-->
               <div id="access-list">
                 <asp:Repeater ID="repAccessList" runat="server">
-                  <ItemTemplate>
-                    <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--gray-100);">
-                      <div style="flex:1;">
-                        <div style="font-size:13px;font-weight:600;"><%# Eval("PersonName") %></div>
-                        <div style="font-size:11px;color:var(--gray-400);"><%# Eval("PersonRole") %></div>
-                      </div>
-                      <asp:DropDownList runat="server" style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px;color:var(--gray-700);background:var(--white);">
-                        <asp:ListItem>View Only</asp:ListItem>
-                        <asp:ListItem>View + Download</asp:ListItem>
-                        <asp:ListItem>Full Access</asp:ListItem>
-                      </asp:DropDownList>
-                    </div>
-                  </ItemTemplate>
-                </asp:Repeater>
+  <ItemTemplate>
+    <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--gray-100);">
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;"><%# Eval("PersonName") %></div>
+        <div style="font-size:11px;color:var(--gray-400);"><%# Eval("PersonRole") %></div>
+      </div>
+      <asp:DropDownList ID="ddlAccess" runat="server"
+                        style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px;">
+        <asp:ListItem Value="View">View Only</asp:ListItem>
+        <asp:ListItem Value="Download">View + Download</asp:ListItem>
+        <asp:ListItem Value="Edit">Edit</asp:ListItem>
+        <asp:ListItem Value="Full">Full Access</asp:ListItem>
+      </asp:DropDownList>
+    </div>
+  </ItemTemplate>
+</asp:Repeater>
 
                 <asp:UpdatePanel ID="upLiaison" runat="server" UpdateMode="Conditional">
                   <ContentTemplate>
                     <asp:Repeater ID="repLiaison" runat="server">
                       <ItemTemplate>
-                        <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--gray-100);">
-                          <div style="flex:1;">
-                            <div style="font-size:13px;font-weight:600;"><%# Eval("LiaisonName") %></div>
+<div data-person-id="<%# Eval("UserID") %>" style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--gray-100);">                          <div style="flex:1;">
+    <asp:HiddenField ID="hfLiaisonID" runat="server" Value='<%# Eval("UserID") %>'/>                        
+    <div style="font-size:13px;font-weight:600;"><%# Eval("LiaisonName") %></div>
                             <div style="font-size:11px;color:var(--gray-400);"><%# Eval("LiaisonRole") %> · <%# Eval("DeptCode") %></div>
                           </div>
-                          <select style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px;color:var(--gray-700);background:var(--white);">
-                            <option>View Only</option>
-                            <option selected>View + Download</option>
-                            <option>Full Access</option>
-                          </select>
-                          <span style="font-size:11.5px;color:var(--success);">✓ Notified</span>
+                        <asp:DropDownList ID="ddlLiaisonAccess" runat="server"
+    style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px;">
+  <asp:ListItem Value="View">View Only</asp:ListItem>
+  <asp:ListItem Value="Download">View + Download</asp:ListItem>
+  <asp:ListItem Value="Edit">Edit</asp:ListItem>
+  <asp:ListItem Value="Full">Full Access</asp:ListItem>
+</asp:DropDownList>
+                            <button type="button" onclick="removePerson(this)"
+    style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;padding:0 5px;">&times;</button>
                         </div>
                       </ItemTemplate>
                       <FooterTemplate>
@@ -250,48 +338,68 @@
 
               </div>
             </div>
+
+    <div id="manualAccessList"></div>
+<asp:HiddenField ID="hfAccessListJSON" runat="server"/>
+
+
          <!-- Popup -->
-<asp:UpdatePanel ID="upPopup" runat="server" UpdateMode="Conditional">
-  <ContentTemplate>
+
     <div id="addPersonPopup"
          onclick="if(event.target===this)closePopup()"
          style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:1000;align-items:center;justify-content:center;">
       <div style="background:var(--white);border-radius:14px;padding:22px;width:380px;box-shadow:var(--shadow-lg);">
         <asp:Label runat="server" style="font-size:14px;font-weight:700;display:block;margin-bottom:14px;" Text="Add Person"/>
 
-        <asp:UpdatePanel ID="upPersonSearch" runat="server" UpdateMode="Conditional">
-          <ContentTemplate>
-            <asp:TextBox ID="txtPersonSearch" runat="server" CssClass="form-control"
-                         placeholder="Search name or role..."
-                         style="margin-bottom:12px;"
-                         AutoPostBack="true"
-                         OnTextChanged="txtPersonSearch_TextChanged"/>
-            <div style="border:1.5px solid var(--gray-200);border-radius:8px;overflow:hidden;max-height:200px;overflow-y:auto;">
-              <asp:Repeater ID="repPersonList" runat="server">
-                <ItemTemplate>
-                  <div class="person-item"
-                       onclick="selectPerson(this,'<%# Eval("PersonName") %>','<%# Eval("PersonRole") %>')">
+
+<asp:TextBox ID="txtPersonSearch" runat="server"
+    CssClass="form-control"
+    placeholder="Search name or role..."
+    style="margin-bottom:12px;"
+    AutoPostBack="true"
+    OnTextChanged="txtPersonSearch_TextChanged"
+    onkeyup="searchPersons(this.value)" />
+
+
+
+
+
+       <asp:UpdatePanel ID="upPersonSearch" runat="server" UpdateMode="Conditional">
+  <ContentTemplate>
+
+    <div style="border:1.5px solid var(--gray-200);
+                border-radius:8px;
+                overflow:hidden;
+                max-height:200px;
+                overflow-y:auto;">
+
+        <asp:Repeater ID="repPersonList" runat="server">
+            <ItemTemplate>
+                <div class="person-item"
+                     onclick="selectPerson(this,'<%# Eval("PersonID") %>','<%# Eval("PersonName") %>','<%# Eval("PersonRole") %>')">
+
                     <div style="font-weight:600;"><%# Eval("PersonName") %></div>
                     <div style="font-size:11px;color:var(--gray-400);"><%# Eval("PersonRole") %></div>
-                  </div>
-                </ItemTemplate>
-              </asp:Repeater>
-            </div>
-          </ContentTemplate>
-        </asp:UpdatePanel>
+                </div>
+            </ItemTemplate>
+        </asp:Repeater>
+
+    </div>
+</ContentTemplate>
+  <Triggers>
+    <asp:AsyncPostBackTrigger ControlID="txtPersonSearch" EventName="TextChanged" />
+  </Triggers>
+</asp:UpdatePanel>
 
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
           <asp:Button ID="btnPopupCancel" runat="server" CssClass="btn btn-ghost btn-sm"
                       Text="Cancel"
                       OnClientClick="closePopup(); return false;"/>
-          <asp:Button ID="btnPopupAdd" runat="server" CssClass="btn btn-primary btn-sm"
-                      Text="Add"
-                      OnClick="btnPopupAdd_Click"/>
+       <button type="button" class="btn btn-primary btn-sm" onclick="addPersonToList()">Add</button>
         </div>
       </div>
     </div>
-  </ContentTemplate>
-</asp:UpdatePanel>
+
 
             <!-- Page Buttons -->
             <div style="display:flex;gap:20px;justify-content:center;margin-top:20px;margin-bottom:20px;">
@@ -311,3 +419,4 @@
 </div>
 
 </asp:Content>
+
