@@ -1,4 +1,4 @@
-﻿Imports System.Data
+﻿Imports System.Data.SqlClient
 Imports System.Security.Cryptography
 Imports System.Text
 
@@ -17,45 +17,46 @@ Public Class Login
     End Function
 
     Protected Sub btnLogin_Click(sender As Object, e As EventArgs) Handles btnLogin.Click
-
         Dim email As String = txtEmail.Text.Trim()
         Dim password As String = txtPassword.Text.Trim()
+        Dim hashedPassword As String = HashPassword(password)
 
-        ' تشفير الباسوورد
-        Dim hashedPassword As String = HashSHA256(password)
+        Dim connStr As String = ConfigurationManager.ConnectionStrings("DocHubDB").ConnectionString
 
-        ' جيب اليوزر من الداتابيس
-        Dim sql As String = "SELECT UserID, FullName, RoleID, DeptID FROM Users 
-                             WHERE Email = @Email AND PasswordHash = @Pass"
+        Using conn As New SqlConnection(connStr)
+            Dim query As String = "
+                SELECT u.UserID, u.FullName, u.RoleID, u.DeptID, r.RoleName
+                FROM Users u
+                INNER JOIN Roles r ON u.RoleID = r.RoleID
+                WHERE u.Email = @Email AND u.PasswordHash = @Password
+            "
+            Using cmd As New SqlCommand(query, conn)
+                cmd.Parameters.AddWithValue("@Email", email)
+                cmd.Parameters.AddWithValue("@Password", hashedPassword)
+                conn.Open()
 
-        Dim params As New Dictionary(Of String, Object) From {
-            {"@Email", email},
-            {"@Pass", hashedPassword}
-        }
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
 
-        Dim dt As DataTable = DB.GetData(sql, params)
+                If reader.Read() Then
+                    Session("UserID") = reader("UserID")
+                    Session("FullName") = reader("FullName")
+                    Session("RoleID") = reader("RoleID")
+                    Session("RoleName") = reader("RoleName")
 
-        If dt.Rows.Count = 1 Then
-            ' حفظ بيانات اليوزر في Session
-            Session("UserID") = dt.Rows(0)("UserID")
-            Session("FullName") = dt.Rows(0)("FullName")
-            Session("RoleID") = dt.Rows(0)("RoleID")
-            Session("DeptID") = dt.Rows(0)("DeptID")
+                    ' Handle NULL DeptID (e.g. Quality Office)
+                    If Not IsDBNull(reader("DeptID")) Then
+                        Session("DeptID") = reader("DeptID")
+                    Else
+                        Session("DeptID") = 0
+                    End If
 
-            Response.Redirect("Dashboard.aspx")
-        Else
-            pnlError.Visible = True
-            lblError.Text = "Invalid email or password."
-        End If
-
-    End Sub
-
-    Private Function HashSHA256(input As String) As String
-        Using sha256 As SHA256 = SHA256.Create()
-            Dim bytes As Byte() = Encoding.UTF8.GetBytes(input)
-            Dim hash As Byte() = sha256.ComputeHash(bytes)
-            Return BitConverter.ToString(hash).Replace("-", "").ToUpper()
+                    Response.Redirect("Dashboard.aspx")
+                Else
+                    pnlError.Visible = True
+                    lblError.Text = "Invalid email or password."
+                End If
+            End Using
         End Using
-    End Function
+    End Sub
 
 End Class

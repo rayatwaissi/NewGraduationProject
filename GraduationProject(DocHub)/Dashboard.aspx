@@ -55,7 +55,7 @@ body { font-family:'DM Sans',sans-serif; background:#eef2f7; color:var(--gray-90
 /* Stat cards */
 .stats-grid {
     display:grid;
-    grid-template-columns:repeat(4,1fr);
+    grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
     gap:16px;
     margin-bottom:24px;
 }
@@ -190,42 +190,51 @@ tbody td { padding:13px 18px; color:var(--gray-700); vertical-align:middle; }
             <div class="welcome-label">Welcome back</div>
             <asp:Label ID="lblUserName" runat="server" CssClass="welcome-name" Text="" />
         </div>
-        <div class="welcome-icon">🎓</div>
     </div>
 
     <!-- Stats -->
     <div class="stats-grid">
+
+        <asp:Panel ID="pnlStatDept" runat="server">
         <div class="stat-card">
-            <div class="stat-icon-wrap blue">🏛</div>
+            <div class="stat-icon-wrap blue">&#127963;</div>
             <div>
                 <asp:Label ID="lblDeptNum" runat="server" CssClass="stat-value" Text="0"/>
                 <div class="stat-label">Departments</div>
             </div>
         </div>
+        </asp:Panel>
+
         <div class="stat-card">
-            <div class="stat-icon-wrap green">📄</div>
+            <div class="stat-icon-wrap green">&#128196;</div>
             <div>
                 <asp:Label ID="lblTotalDoc" runat="server" CssClass="stat-value" Text="0"/>
                 <div class="stat-label">Total Documents</div>
             </div>
         </div>
+
         <div class="stat-card">
-            <div class="stat-icon-wrap orange">📋</div>
+            <div class="stat-icon-wrap orange">&#128203;</div>
             <div>
                 <asp:Label ID="lblActiveTasks" runat="server" CssClass="stat-value" Text="0"/>
                 <div class="stat-label">Active Tasks</div>
             </div>
         </div>
+
+        <asp:Panel ID="pnlStatUsers" runat="server">
         <div class="stat-card">
-            <div class="stat-icon-wrap purple">👥</div>
+            <div class="stat-icon-wrap purple">&#128101;</div>
             <div>
                 <asp:Label ID="lblTotalUsers" runat="server" CssClass="stat-value" Text="0"/>
                 <div class="stat-label">Total Users</div>
             </div>
         </div>
+        </asp:Panel>
+
     </div>
 
     <!-- Departments Overview -->
+    <asp:Panel ID="pnlDeptOverview" runat="server">
     <div class="card">
         <div class="card-header">
             <span class="card-title">Departments Overview</span>
@@ -262,6 +271,7 @@ tbody td { padding:13px 18px; color:var(--gray-700); vertical-align:middle; }
             </table>
         </div>
     </div>
+    </asp:Panel>
 
     <!-- Bottom: Recent Docs + Notifications -->
     <div class="bottom-grid">
@@ -284,7 +294,7 @@ tbody td { padding:13px 18px; color:var(--gray-700); vertical-align:middle; }
                         <asp:Repeater ID="repRecentDoc" runat="server">
                             <ItemTemplate>
                                 <tr>
-                                    <td>📄 <%# Eval("DocName") %></td>
+                                    <td>&#128196; <%# Eval("DocName") %></td>
                                     <td><span class="badge badge-gray"><%# Eval("DocDept") %></span></td>
                                     <td>v<%# Eval("DocVersion") %></td>
                                 </tr>
@@ -304,13 +314,7 @@ tbody td { padding:13px 18px; color:var(--gray-700); vertical-align:middle; }
                     <div class='notif-item <%# IIf(Eval("IsRead"), "", "unread") %>'>
                         <div class='notif-dot <%# IIf(Eval("IsRead"), "read", "") %>'></div>
                         <div>
-                            <div class="notif-text">
-                                <%# Eval("MessText") %>
-                                <strong><%# Eval("UserName") %></strong>
-                                قayatwaissi 
-
-                                in <%# Eval("DeptName") %>
-                            </div>
+                            <div class="notif-text"><%# Eval("MessText") %></div>
                             <div class="notif-time"><%# Eval("MessTime", "{0:dd/MM/yyyy hh:mm tt}") %></div>
                         </div>
                     </div>
