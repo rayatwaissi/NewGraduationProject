@@ -324,10 +324,7 @@
             <div class="formGroup">
                 <asp:Label ID="Year" runat="server" Text="Academic Year"></asp:Label>
                 <asp:DropDownList ID="yearList" runat="server" CssClass="input">
-                    <asp:ListItem>2022/2023</asp:ListItem>
-                    <asp:ListItem>2023/2024</asp:ListItem>
-                    <asp:ListItem>2024/2025</asp:ListItem>
-                    <asp:ListItem>2025/2026</asp:ListItem>
+                  
                 </asp:DropDownList>
             </div>
         </div>
@@ -376,7 +373,7 @@
                             Access Control
                         </div>
 
-                        <asp:Button ID="btnAddDeptUsers" runat="server" Text="+ Add Users" CssClass="btnAdd" />
+                       
                     </div>
 
 
@@ -385,7 +382,9 @@
 
                         <asp:CheckBoxList ID="cblDeptAccess" runat="server" CssClass="deptCheckList"
                             RepeatDirection="Horizontal"
-                            RepeatLayout="Flow">
+                            RepeatLayout="Flow"
+                            AutoPostBack="true"
+    OnSelectedIndexChanged="cblDeptAccess_SelectedIndexChanged">
                         </asp:CheckBoxList>
                     </div>
 

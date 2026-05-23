@@ -170,7 +170,7 @@ Public Class MyTask
     Protected Function GetActionButton(taskType As String, taskLink As String, assigneeID As String) As String
         Select Case taskType.ToLower()
             Case "upload"
-                Return "<a href='UploadTask.aspx?assigneeID=" & assigneeID & "' class='btnUpload'>↑ Upload File</a>"
+                Return "<a href='upload.aspx?assigneeID=" & assigneeID & "' class='btnUpload'>↑ Upload File</a>"
             Case "link"
                 Return String.Format("<button class='btnLink' onclick=""window.open('{0}','_blank');return false;"">🔗 Open Link</button>",
                                  Server.HtmlEncode(taskLink))
