@@ -195,6 +195,7 @@ Public Class TrackTask
                 ta.TaskID,
                 ta.AssigneeID,
                 ta.CompletedAt,
+                ta.TargetDocumentID,
                 u.FullName,
                 ta.CanUpload,
                 ta.CanEdit,
@@ -330,10 +331,14 @@ Public Class TrackTask
                 lblFile.Text = "<span class='noFile'>Not reviewed yet</span>"
             End If
         ElseIf canEdit Then
-            If status = "Done" AndAlso docName <> "" Then
-                lblFile.Text = "<a href='DocView.aspx?docID=" & row("UploadedDocID").ToString() & "' target='_blank' class='fileBtn'>📄 " & Server.HtmlEncode(docName) & "</a>"
-            ElseIf status = "Done" Then
-                lblFile.Text = "<span class='reviewed'>✅ Edit Submitted</span>"
+            Dim targetDocID As String = If(IsDBNull(row("TargetDocumentID")), "", row("TargetDocumentID").ToString())
+            Dim uploadedDocID As String = If(IsDBNull(row("UploadedDocID")), "", row("UploadedDocID").ToString())
+
+            If status = "Done" Then
+                ' لو في ملف مرفوع جديد استخدمه، لو لا استخدم التارجت
+                Dim viewDocID As String = If(uploadedDocID <> "", uploadedDocID, targetDocID)
+                Dim viewName As String = If(uploadedDocID <> "" AndAlso docName <> "", docName, "View Edited Doc")
+                lblFile.Text = "<a href='DocView.aspx?docID=" & viewDocID & "' target='_blank' class='fileBtn'>📄 " & Server.HtmlEncode(viewName) & "</a>"
             Else
                 lblFile.Text = "<span class='noFile'>Not edited yet</span>"
             End If

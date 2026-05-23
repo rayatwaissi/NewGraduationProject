@@ -1,5 +1,4 @@
-﻿<%@ Page Title="" Language="vb" AutoEventWireup="true" MasterPageFile="~/CommonBar.Master"
-         CodeBehind="TrackTask.aspx.vb" Inherits="GraduationProject_DocHub_.TrackTask" %>
+﻿<%@ Page Title="" Language="vb" AutoEventWireup="true" MasterPageFile="~/CommonBar.Master" CodeBehind="TrackTask.aspx.vb" Inherits="GraduationProject_DocHub_.TrackTask" %>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="HeadContent" runat="server">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />

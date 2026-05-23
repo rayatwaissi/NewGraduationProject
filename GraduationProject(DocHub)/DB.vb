@@ -41,6 +41,33 @@ Public Class DB
         End Using
     End Function
 
+
+    Public Shared Function ExecuteScalar(sql As String, Optional params As Dictionary(Of String, Object) = Nothing) As Object
+
+        Using conn As SqlConnection = GetConnection()
+
+            Using cmd As New SqlCommand(sql, conn)
+
+                If params IsNot Nothing Then
+                    For Each p In params
+                        cmd.Parameters.AddWithValue(p.Key, If(p.Value Is Nothing, DBNull.Value, p.Value))
+                    Next
+                End If
+
+                conn.Open()
+
+                Return cmd.ExecuteScalar()
+
+            End Using
+
+        End Using
+
+    End Function
+
+
+
+
+
     Public Shared Function ExecuteWithID(sql As String, Optional params As Dictionary(Of String, Object) = Nothing) As Integer
         Using conn As SqlConnection = GetConnection()
             Using cmd As New SqlCommand(sql & "; SELECT SCOPE_IDENTITY()", conn)

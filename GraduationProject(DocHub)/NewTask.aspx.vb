@@ -13,6 +13,8 @@ Public Class NewTask
             LoadPrograms()
             LoadCategories()
             LoadDeptCheckbox()
+            ' إخفاء زر Add Users للضابط ورئيس القسم
+            btnAddDeptUsers.Visible = (CInt(Session("RoleID")) <= 4)
             LoadDocuments()
         Else
             SaveCurrentPermissions()  ' ← أول شي بالـ PostBack، قبل أي DataBind
@@ -26,21 +28,18 @@ Public Class NewTask
 
     Private Sub LoadDocuments()
         Dim roleID As Integer = CInt(Session("RoleID"))
-
         Dim sql As String
         Dim params As New Dictionary(Of String, Object)
 
-        If roleID <= 3 Then
-            ' Dean, Vice Dean, Vice Dean Quality, Quality Office
-            ' يشوفوا كل الدوكيمنتس
+        If roleID <= 4 Then
+            ' Dean=1, ViceDean=2, VDQ=3, QualityOffice=4 - كل الدوكيمنتس
             sql = "SELECT DocumentID, DocumentName 
                FROM Documents 
                WHERE IsDeleted = 0
                ORDER BY DocumentName"
 
-        ElseIf roleID = 4 OrElse roleID = 5 Then
-            ' Department Head, Quality Liaison Officer
-            ' يشوفوا دوكيمنتس قسمهم بس
+        ElseIf roleID = 5 OrElse roleID = 6 Then
+            ' DeptHead=5, QualityLiaison=6 - دوكيمنتس قسمهم بس
             Dim deptID As Integer = CInt(Session("DeptID"))
             sql = "SELECT DocumentID, DocumentName 
                FROM Documents 
@@ -95,8 +94,17 @@ Public Class NewTask
     End Sub
 
     Private Sub LoadDeptCheckbox()
-        Dim sql As String = "SELECT DeptID, DeptName FROM Departments"
-        Dim dt As DataTable = DB.GetData(sql)
+        Dim sql As String
+        Dim params As New Dictionary(Of String, Object)
+
+        If CInt(Session("RoleID")) <= 4 Then
+            sql = "SELECT DeptID, DeptName FROM Departments"
+        Else
+            sql = "SELECT DeptID, DeptName FROM Departments WHERE DeptID = @DeptID"
+            params.Add("@DeptID", CInt(Session("DeptID")))
+        End If
+
+        Dim dt As DataTable = DB.GetData(sql, params)
         cblDeptAccess.DataSource = dt
         cblDeptAccess.DataTextField = "DeptName"
         cblDeptAccess.DataValueField = "DeptID"
@@ -114,7 +122,7 @@ Public Class NewTask
 
         Dim paramNames As New List(Of String)
         Dim params As New Dictionary(Of String, Object)
-
+        params.Add("@CurrentUser", CInt(Session("UserID")))
         For i As Integer = 0 To selectedDepts.Count - 1
             Dim pName = "@d" & i
             paramNames.Add(pName)
@@ -125,7 +133,8 @@ Public Class NewTask
                              FROM Users U
                              INNER JOIN Departments D ON U.DeptID = D.DeptID
                              INNER JOIN Roles R ON U.RoleID = R.RoleID
-                             WHERE U.DeptID IN (" & String.Join(",", paramNames) & ")"
+                             WHERE U.DeptID IN (" & String.Join(",", paramNames) & ")
+                             AND U.UserID <> @CurrentUser " & GetAllowedRoleFilter()
 
         Dim dt As DataTable = DB.GetData(sql, params)
         dt.Columns.Add("Display", GetType(String))
@@ -140,11 +149,16 @@ Public Class NewTask
     End Sub
 
     Private Sub LoadAllUsers()
+        Dim params As New Dictionary(Of String, Object) From {
+        {"@CurrentUser", CInt(Session("UserID"))}
+    }
         Dim sql As String = "SELECT U.UserID, U.FullName, D.DeptName, R.RoleName 
-                         FROM Users U
-                         INNER JOIN Departments D ON U.DeptID = D.DeptID
-                         INNER JOIN Roles R ON U.RoleID = R.RoleID"
-        Dim dt As DataTable = DB.GetData(sql)
+                     FROM Users U
+                     INNER JOIN Departments D ON U.DeptID = D.DeptID
+                     INNER JOIN Roles R ON U.RoleID = R.RoleID
+                     WHERE U.UserID <> @CurrentUser
+                     " & GetAllowedRoleFilter()
+        Dim dt As DataTable = DB.GetData(sql, params)
         dt.Columns.Add("Display", GetType(String))
         For Each row As DataRow In dt.Rows
             row("Display") = row("FullName") & " - " & row("RoleName") & " (" & row("DeptName") & ")"
@@ -157,20 +171,57 @@ Public Class NewTask
 
     Protected Sub btnAddDeptUsers_Click(sender As Object, e As EventArgs) Handles btnAddDeptUsers.Click
         pnlDeptUsers.Visible = True
-        LoadAllUsers()
+
+        Dim roleID As Integer = CInt(Session("RoleID"))
+
+        If roleID <= 4 Then
+            ' العميد ونائبه والجودة - يشوفوا بعض بس
+            Dim params As New Dictionary(Of String, Object) From {
+            {"@CurrentUser", CInt(Session("UserID"))}
+        }
+            Dim sql As String = "SELECT U.UserID, U.FullName, D.DeptName, R.RoleName 
+                             FROM Users U
+                             LEFT JOIN Departments D ON U.DeptID = D.DeptID
+                             INNER JOIN Roles R ON U.RoleID = R.RoleID
+                             WHERE U.RoleID <= 4
+                             AND U.UserID <> @CurrentUser"
+            Dim dt As DataTable = DB.GetData(sql, params)
+            dt.Columns.Add("Display", GetType(String))
+            For Each row As DataRow In dt.Rows
+                row("Display") = row("FullName") & " - " & row("RoleName")
+            Next
+            chblDeptUsers.DataSource = dt
+            chblDeptUsers.DataTextField = "Display"
+            chblDeptUsers.DataValueField = "UserID"
+            chblDeptUsers.DataBind()
+        Else
+            ' الباقي - نفس المنطق القديم
+            LoadAllUsers()
+        End If
         RestoreSelectedUsers()
     End Sub
 
     Protected Sub cblDeptAccess_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cblDeptAccess.SelectedIndexChanged
-        pnlDeptUsers.Visible = True
-
         Dim selectedDepts = GetSelectedDeptFromCheckBoxList()
+        Dim roleID As Integer = CInt(Session("RoleID"))
 
         If selectedDepts.Count = 0 Then
-            LoadAllUsers()
+            If roleID <= 4 Then
+                ' العميد ونائبه - يشوفوا كل اليوزرز
+                pnlDeptUsers.Visible = False
+                chblDeptUsers.DataSource = Nothing
+                chblDeptUsers.DataBind()
+            Else
+                ' ضابط ارتباط ورئيس قسم - لو ما في قسم مختار نخفي القائمة
+                chblDeptUsers.DataSource = Nothing
+                chblDeptUsers.DataBind()
+                pnlDeptUsers.Visible = False
+            End If
         Else
+            pnlDeptUsers.Visible = True
             LoadDeptUsers()
         End If
+
 
         RestoreSelectedUsers()
     End Sub
@@ -200,11 +251,13 @@ Public Class NewTask
             If item.Selected Then
                 Dim exists = dt.Select("ID='" & item.Value & "'")
                 If exists.Length = 0 Then
-                    Dim sql As String = "SELECT U.UserID, U.FullName, D.DeptName, R.RoleName 
-                                        FROM Users U
-                                        INNER JOIN Departments D ON U.DeptID = D.DeptID
-                                        INNER JOIN Roles R ON U.RoleID = R.RoleID
-                                        WHERE U.UserID = @UID"
+                    Dim sql As String = "SELECT U.UserID, U.FullName, 
+                            R.RoleName,
+                            ISNULL(D.DeptName, '-') AS DeptName
+                     FROM Users U
+                     LEFT JOIN Departments D ON U.DeptID = D.DeptID
+                     INNER JOIN Roles R ON U.RoleID = R.RoleID
+                     WHERE U.UserID = @UID"
                     Dim params As New Dictionary(Of String, Object) From {{"@UID", item.Value}}
                     Dim userDt As DataTable = DB.GetData(sql, params)
 
@@ -421,4 +474,16 @@ Public Class NewTask
         args.IsValid = (dt.Rows.Count > 0)
     End Sub
 
+    Private Function GetAllowedRoleFilter() As String
+        Dim roleID As Integer = CInt(Session("RoleID"))
+        If roleID <= 4 Then
+            Return ""
+        ElseIf roleID = 5 Then
+            Return "AND U.RoleID IN (5, 7)"
+        ElseIf roleID = 6 Then
+            Return "AND U.RoleID = 7"
+        Else
+            Return "AND 1=0"
+        End If
+    End Function
 End Class

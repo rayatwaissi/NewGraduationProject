@@ -200,11 +200,13 @@
                                     <td><%# Eval("UploadedBy") %></td>
                                     <td style="font-size:12px;white-space:nowrap;"><%# Eval("UploadDate") %></td>
                                     <td>
+                                        <%-- 
                                         <asp:DropDownList ID="ddlVersion" runat="server" CssClass="version-select"
                                             DataSource='<%# Eval("Versions") %>'
                                             DataTextField="VersionLabel"
                                             DataValueField="VersionID">
                                         </asp:DropDownList>
+                                            --%>
                                     </td>    
                                     <td>
                                             <%# Eval("AccessLevel") %>

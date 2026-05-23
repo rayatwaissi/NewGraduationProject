@@ -23,6 +23,15 @@ Partial Public Class Dashboard
     Protected WithEvents lblUserName As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''pnlStatDept control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents pnlStatDept As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>
     '''lblDeptNum control.
     '''</summary>
     '''<remarks>
@@ -50,6 +59,15 @@ Partial Public Class Dashboard
     Protected WithEvents lblActiveTasks As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''pnlStatUsers control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents pnlStatUsers As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>
     '''lblTotalUsers control.
     '''</summary>
     '''<remarks>
@@ -57,6 +75,15 @@ Partial Public Class Dashboard
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents lblTotalUsers As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''pnlDeptOverview control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents pnlDeptOverview As Global.System.Web.UI.WebControls.Panel
 
     '''<summary>
     '''repDeptOverView control.
