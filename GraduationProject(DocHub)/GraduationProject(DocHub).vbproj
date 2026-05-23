@@ -205,6 +205,8 @@
     <Content Include="Notifications.aspx" />
     <Content Include="TrackTask.aspx" />
     <Content Include="MyTask.aspx" />
+    <Content Include="RecycleBin.aspx" />
+    <Content Include="Users.aspx" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />
     <Content Include="Scripts\jquery-3.7.0.min.js" />
@@ -379,6 +381,20 @@
     </Compile>
     <Compile Include="MyTask.aspx.vb">
       <DependentUpon>MyTask.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="RecycleBin.aspx.designer.vb">
+      <DependentUpon>RecycleBin.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="RecycleBin.aspx.vb">
+      <DependentUpon>RecycleBin.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="Users.aspx.designer.vb">
+      <DependentUpon>Users.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Users.aspx.vb">
+      <DependentUpon>Users.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
   </ItemGroup>
