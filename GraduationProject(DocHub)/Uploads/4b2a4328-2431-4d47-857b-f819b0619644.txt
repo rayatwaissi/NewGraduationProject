@@ -1,0 +1,555 @@
+Imports System.Data
+Imports System.Data.SqlClient
+Imports System.Web.UI.WebControls
+Imports Newtonsoft.Json
+
+Public Class NewTask
+    Inherits System.Web.UI.Page
+
+    ' ─── Connection String ───────────────────────────────────────────────────
+    Private ReadOnly CS As String = ConfigurationManager.ConnectionStrings("DocHubDB").ConnectionString
+
+    ' ─── Current User Info (set once in Page_Load) ────────────────────────────
+    Private Property CurrentUserID As Integer
+    Private Property CurrentRoleID As Integer
+    Private Property CurrentDeptID As Integer   ' 0 if no dept (Dean/VD/Quality)
+
+    ' RoleIDs  (match your Roles table)
+    Private Const ROLE_DEAN As Integer = 1
+    Private Const ROLE_VICE_DEAN As Integer = 2
+    Private Const ROLE_VICE_DEAN_QUALITY As Integer = 3
+    Private Const ROLE_QUALITY_OFFICE As Integer = 4
+    Private Const ROLE_DEPT_HEAD As Integer = 5
+    Private Const ROLE_LIAISON As Integer = 6
+    Private Const ROLE_STAFF As Integer = 7
+
+    ' ─── Page_Load ────────────────────────────────────────────────────────────
+    Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
+
+        ' Load current user from session
+        CurrentUserID = CInt(Session("UserID"))
+        CurrentRoleID = CInt(Session("RoleID"))
+        CurrentDeptID = If(Session("DeptID") IsNot Nothing AndAlso Session("DeptID").ToString() <> "", CInt(Session("DeptID")), 0)
+
+        If Not IsPostBack Then
+            LoadCategories()
+            LoadCategoryOfTask()
+            LoadReminderPeriods()
+            LoadDepartments()
+            LoadPrograms(Nothing)   ' load all programs initially (filtered by dept later)
+            LoadLiaisonList()       ' default access list (empty until dept selected)
+
+        End If
+    End Sub
+
+    ' =========================================================================
+    '  DROPDOWNS
+    ' =========================================================================
+
+    Private Sub LoadCategories()
+        Using cn As New SqlConnection(CS)
+            Dim cmd As New SqlCommand("SELECT CategoryID, CategoryName FROM Categories ORDER BY CategoryName", cn)
+            cn.Open()
+            CategoryList.DataSource = cmd.ExecuteReader()
+            CategoryList.DataTextField = "CategoryName"
+            CategoryList.DataValueField = "CategoryID"
+            CategoryList.DataBind()
+        End Using
+        CategoryList.Items.Insert(0, New ListItem("-- Select --", ""))
+    End Sub
+
+    Private Sub LoadCategoryOfTask()
+        ' "Edit Document" option triggers showing the target-doc dropdown
+        ddlCategoryOfTask.Items.Clear()
+        ddlCategoryOfTask.Items.Add(New ListItem("-- Select --", ""))
+        ddlCategoryOfTask.Items.Add(New ListItem("Upload New Document", "upload"))
+        ddlCategoryOfTask.Items.Add(New ListItem("Edit Document", "edit"))
+        ddlCategoryOfTask.Items.Add(New ListItem("Review Link", "review"))
+    End Sub
+
+    Private Sub LoadReminderPeriods()
+        ddlReminderPeriod.Items.Clear()
+        ddlReminderPeriod.Items.Add(New ListItem("-- Select --", ""))
+        ddlReminderPeriod.Items.Add(New ListItem("Hour(s)", "hour"))
+        ddlReminderPeriod.Items.Add(New ListItem("Day(s)", "day"))
+        ddlReminderPeriod.Items.Add(New ListItem("Week(s)", "week"))
+    End Sub
+
+    ' =========================================================================
+    '  DEPARTMENTS
+    ' =========================================================================
+
+
+    Private Sub LoadDepartments()
+        Dim sql As String
+
+        If IsUpperManagement() OrElse CurrentRoleID = ROLE_LIAISON Then
+            sql = "SELECT DeptID AS DeptCode, DeptName FROM Departments ORDER BY DeptName"
+        Else
+            sql = "SELECT DeptID AS DeptCode, DeptName FROM Departments WHERE DeptID = @did"
+        End If
+
+        Using cn As New SqlConnection(CS)
+            Dim cmd As New SqlCommand(sql, cn)
+            If Not IsUpperManagement() AndAlso CurrentRoleID <> ROLE_LIAISON Then
+                cmd.Parameters.AddWithValue("@did", CurrentDeptID)
+            End If
+            cn.Open()
+            repDepts.DataSource = cmd.ExecuteReader()
+            repDepts.DataBind()
+        End Using
+
+    End Sub
+
+    ' =========================================================================
+    '  PROGRAMS  (called on postback when dept selection changes)
+    ' =========================================================================
+
+    Private Sub LoadPrograms(selectedDeptCodes As String)
+        ' selectedDeptCodes = comma-separated DeptIDs from hfSelectedDepts
+        Dim sql As String
+
+        If String.IsNullOrWhiteSpace(selectedDeptCodes) Then
+            ' No dept selected yet — show nothing
+            repPrograms.DataSource = Nothing
+            repPrograms.DataBind()
+            Return
+        End If
+
+        ' Safely convert to integers to avoid SQL injection
+        Dim ids = selectedDeptCodes.Split(","c) _
+                    .Select(Function(x) x.Trim()) _
+                    .Where(Function(x) Integer.TryParse(x, Nothing)) _
+                    .ToArray()
+
+        If ids.Length = 0 Then
+            repPrograms.DataSource = Nothing
+            repPrograms.DataBind()
+            Return
+        End If
+
+        Dim inClause = String.Join(",", ids)
+        sql = $"SELECT p.ProgramID AS ProgramCode, p.ProgramName, d.DeptName AS DeptCode
+                FROM Programs p
+                JOIN Departments d ON d.DeptID = p.DeptID
+                WHERE p.DeptID IN ({inClause})
+                ORDER BY d.DeptName, p.ProgramName"
+
+        Using cn As New SqlConnection(CS)
+            Dim cmd As New SqlCommand(sql, cn)
+            cn.Open()
+            repPrograms.DataSource = cmd.ExecuteReader()
+            repPrograms.DataBind()
+        End Using
+    End Sub
+
+    ' =========================================================================
+    '  ACCESS LIST  (Liaison repeater — appears when dept is toggled)
+    ' =========================================================================
+
+    Private Sub LoadLiaisonList()
+        LoadLiaisonListFor(hfSelectedDepts.Value)
+    End Sub
+
+    Private Sub LoadLiaisonListFor(selectedDeptCodes As String)
+
+        If String.IsNullOrWhiteSpace(selectedDeptCodes) Then
+            repLiaison.DataSource = Nothing
+            repLiaison.DataBind()
+            upLiaison.Update()
+            Return
+        End If
+
+        Dim ids = selectedDeptCodes.Split(","c) _
+                    .Select(Function(x) x.Trim()) _
+                    .Where(Function(x) Integer.TryParse(x, Nothing)) _
+                    .ToArray()
+
+        If ids.Length = 0 Then
+            repLiaison.DataSource = Nothing
+            repLiaison.DataBind()
+            upLiaison.Update()
+            Return
+        End If
+
+        Dim inClause = String.Join(",", ids)
+        Dim sql As String
+
+        Select Case CurrentRoleID
+
+            Case ROLE_DEAN, ROLE_VICE_DEAN, ROLE_VICE_DEAN_QUALITY, ROLE_QUALITY_OFFICE
+                sql = $"SELECT u.UserID,
+                   u.FullName AS LiaisonName,
+                   r.RoleName AS LiaisonRole,
+                   d.DeptName AS DeptCode
+            FROM Users u
+            JOIN Roles r ON r.RoleID = u.RoleID
+            JOIN Departments d ON d.DeptID = u.DeptID
+            WHERE u.DeptID IN ({inClause})
+            ORDER BY d.DeptName, u.FullName"
+
+
+                ' Liaison: show liaison officers of selected depts + staff of OWN dept
+            Case ROLE_LIAISON
+                sql = $"SELECT u.UserID,
+               u.FullName AS LiaisonName,
+               r.RoleName AS LiaisonRole,
+               d.DeptName AS DeptCode
+        FROM Users u
+        JOIN Roles r ON r.RoleID = u.RoleID
+        JOIN Departments d ON d.DeptID = u.DeptID
+        WHERE u.UserID <> {CurrentUserID}
+          AND (
+              (u.RoleID = {ROLE_LIAISON} AND u.DeptID IN ({inClause}))
+           OR (u.RoleID IN ({ROLE_STAFF},{ROLE_DEPT_HEAD}) AND u.DeptID = {CurrentDeptID} AND {CurrentDeptID} IN ({inClause}))
+          )
+        ORDER BY d.DeptName, u.FullName"
+
+            Case ROLE_DEPT_HEAD
+                ' Dept Head: show only staff of own dept
+                sql = $"SELECT u.UserID,
+                               u.FullName AS LiaisonName,
+                               r.RoleName AS LiaisonRole,
+                               d.DeptName AS DeptCode
+                        FROM Users u
+                        JOIN Roles r ON r.RoleID = u.RoleID
+                        JOIN Departments d ON d.DeptID = u.DeptID
+                        WHERE u.RoleID = {ROLE_STAFF}
+                          AND u.DeptID = {CurrentDeptID}
+                        ORDER BY u.FullName"
+
+            Case Else
+                repLiaison.DataSource = Nothing
+                repLiaison.DataBind()
+                upLiaison.Update()
+                Return
+        End Select
+
+        Using cn As New SqlConnection(CS)
+            Dim cmd As New SqlCommand(sql, cn)
+            cn.Open()
+            repLiaison.DataSource = cmd.ExecuteReader()
+            repLiaison.DataBind()
+        End Using
+
+        upLiaison.Update()
+    End Sub
+
+    ' =========================================================================
+    '  DEPARTMENT TOGGLE  (AsyncPostBack trigger from hfSelectedDepts)
+    ' =========================================================================
+
+    ' This fires when upLiaison gets __doPostBack'd from JS toggleDept()
+    Protected Sub upLiaison_Load(sender As Object, e As EventArgs) Handles upLiaison.Load
+        If ScriptManager1.IsInAsyncPostBack Then
+            LoadPrograms(hfSelectedDepts.Value)
+            LoadLiaisonListFor(hfSelectedDepts.Value)
+        End If
+    End Sub
+
+    ' =========================================================================
+    '  TARGET DOCUMENT DROPDOWN  (for "Edit Document" category)
+    ' =========================================================================
+
+    ' Called from client-side when ddlCategoryOfTask changes to "edit"
+    ' Wire this up via AutoPostBack on ddlCategoryOfTask
+    Protected Sub ddlCategoryOfTask_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ddlCategoryOfTask.SelectedIndexChanged
+
+        Dim cat = ddlCategoryOfTask.SelectedValue
+
+        ' Show/hide link field via ScriptManager
+        If cat = "edit" Then
+            LoadTargetDocuments()
+            ScriptManager.RegisterStartupScript(Me, GetType(Page), "showTargetDoc",
+                "document.getElementById('divTargetDoc').style.display='block';", True)
+            ScriptManager.RegisterStartupScript(Me, GetType(Page), "hideLink",
+                "document.querySelector('.formGroup:has(#" & link.ClientID & ")').style.display='none';", True)
+        ElseIf cat = "review" Then
+            ScriptManager.RegisterStartupScript(Me, GetType(Page), "hideTargetDoc",
+                "document.getElementById('divTargetDoc').style.display='none';", True)
+            ScriptManager.RegisterStartupScript(Me, GetType(Page), "showLink",
+                "document.querySelector('.formGroup:has(#" & link.ClientID & ")').style.display='block';", True)
+        Else
+            ScriptManager.RegisterStartupScript(Me, GetType(Page), "hideTargetDoc",
+                "document.getElementById('divTargetDoc').style.display='none';", True)
+            ScriptManager.RegisterStartupScript(Me, GetType(Page), "hideLink2",
+                "document.querySelector('.formGroup:has(#" & link.ClientID & ")').style.display='none';", True)
+        End If
+    End Sub
+
+    Private Sub LoadTargetDocuments()
+        Dim sql As String
+
+        Select Case CurrentRoleID
+
+            Case ROLE_DEAN, ROLE_VICE_DEAN, ROLE_VICE_DEAN_QUALITY, ROLE_QUALITY_OFFICE
+                ' All non-deleted documents across all depts
+                sql = "SELECT DocumentID, DocumentName FROM Documents
+                       WHERE IsDeleted = 0
+                       ORDER BY DocumentName"
+
+            Case ROLE_DEPT_HEAD
+                ' Documents uploaded by this user OR where they have Full access
+                sql = "SELECT d.DocumentID, d.DocumentName
+                       FROM Documents d
+                       WHERE d.IsDeleted = 0
+                         AND (d.UploadedBy = @uid
+                              OR EXISTS (
+                                  SELECT 1 FROM Document_Access da
+                                  WHERE da.DocumentID = d.DocumentID
+                                    AND da.UserID = @uid
+                                    AND da.AccessLevel = 'Full'
+                              ))
+                       ORDER BY d.DocumentName"
+
+            Case Else
+                ddlTargetDoc.DataSource = Nothing
+                ddlTargetDoc.DataBind()
+                Return
+        End Select
+
+        Using cn As New SqlConnection(CS)
+            Dim cmd As New SqlCommand(sql, cn)
+            cmd.Parameters.AddWithValue("@uid", CurrentUserID)
+            cn.Open()
+            ddlTargetDoc.DataSource = cmd.ExecuteReader()
+            ddlTargetDoc.DataTextField = "DocumentName"
+            ddlTargetDoc.DataValueField = "DocumentID"
+            ddlTargetDoc.DataBind()
+        End Using
+
+        ddlTargetDoc.Items.Insert(0, New ListItem("-- Select Document --", ""))
+    End Sub
+
+    ' =========================================================================
+    '  PERSON SEARCH POPUP
+    ' =========================================================================
+    Private Sub LoadPersonList(term As String)
+        Dim sql As String
+        Select Case CurrentRoleID
+            Case ROLE_DEAN, ROLE_VICE_DEAN, ROLE_VICE_DEAN_QUALITY, ROLE_QUALITY_OFFICE
+                sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName, r.RoleName AS PersonRole
+                   FROM Users u JOIN Roles r ON r.RoleID = u.RoleID
+                   WHERE (u.FullName LIKE @t OR r.RoleName LIKE @t)
+                     AND u.UserID <> @uid
+                   ORDER BY u.FullName"
+            Case ROLE_LIAISON
+                sql = $"SELECT u.UserID AS PersonID, u.FullName AS PersonName, r.RoleName AS PersonRole
+                    FROM Users u JOIN Roles r ON r.RoleID = u.RoleID
+                    WHERE (u.FullName LIKE @t OR r.RoleName LIKE @t)
+                      AND u.UserID <> @uid
+                      AND (u.RoleID = {ROLE_LIAISON}
+                           OR (u.RoleID IN ({ROLE_STAFF},{ROLE_DEPT_HEAD}) AND u.DeptID = {CurrentDeptID}))
+                    ORDER BY u.FullName"
+            Case ROLE_DEPT_HEAD
+                sql = $"SELECT u.UserID AS PersonID, u.FullName AS PersonName, r.RoleName AS PersonRole
+                    FROM Users u JOIN Roles r ON r.RoleID = u.RoleID
+                    WHERE (u.FullName LIKE @t OR r.RoleName LIKE @t)
+                      AND u.UserID <> @uid
+                      AND u.RoleID = {ROLE_STAFF}
+                      AND u.DeptID = {CurrentDeptID}
+                    ORDER BY u.FullName"
+            Case Else
+                repPersonList.DataSource = Nothing
+                repPersonList.DataBind()
+                Return
+        End Select
+
+        Using cn As New SqlConnection(CS)
+            Dim cmd As New SqlCommand(sql, cn)
+            cmd.Parameters.AddWithValue("@t", "%" & term & "%")
+            cmd.Parameters.AddWithValue("@uid", CurrentUserID)
+            cn.Open()
+            repPersonList.DataSource = cmd.ExecuteReader()
+            repPersonList.DataBind()
+        End Using
+    End Sub
+    Protected Sub txtPersonSearch_TextChanged(sender As Object, e As EventArgs) Handles txtPersonSearch.TextChanged
+
+        LoadPersonList(txtPersonSearch.Text.Trim())
+        upPersonSearch.Update()
+
+    End Sub
+
+    ' =========================================================================
+    '  SAVE TASK  (btnSend Click)
+    ' =========================================================================
+
+    Protected Sub btnSend_Click(sender As Object, e As EventArgs) Handles btnSend.Click
+
+        If Not Page.IsValid Then Return
+
+        ' ── Collect form values ──────────────────────────────────────────────
+        Dim taskName = txtName.Text.Trim()
+        Dim categoryID = CInt(CategoryList.SelectedValue)
+        Dim taskCat = ddlCategoryOfTask.SelectedValue   ' upload / edit / review
+        Dim deadline = CDate(txtDate.Text)
+        Dim reminderEvery = CInt(txtEvery.Text)
+        Dim reminderUnit = ddlReminderPeriod.SelectedValue
+        Dim instructions = txtInstruction.Text.Trim()
+        Dim taskLink = If(taskCat = "review", link.Text.Trim(), Nothing)
+        Dim targetDocID As Integer? = Nothing
+
+        If taskCat = "edit" AndAlso ddlTargetDoc.SelectedValue <> "" Then
+            targetDocID = CInt(ddlTargetDoc.SelectedValue)
+        End If
+
+        ' ── Selected programs ────────────────────────────────────────────────
+        Dim programIDs = hfSelectedPrograms.Value _
+                            .Split(","c) _
+                            .Select(Function(x) x.Trim()) _
+                            .Where(Function(x) Integer.TryParse(x, Nothing)) _
+                            .Select(Function(x) CInt(x)) _
+                            .ToList()
+
+        ' ── Access list from hidden field (manually added persons) ───────────
+        Dim manualAccess As List(Of AccessItem) = Nothing
+        If hfAccessListJSON.Value <> "" Then
+            Try
+                manualAccess = JsonConvert.DeserializeObject(Of List(Of AccessItem))(hfAccessListJSON.Value)
+            Catch
+                manualAccess = New List(Of AccessItem)()
+            End Try
+        End If
+
+        ' ── Liaison access list (from repeater) ──────────────────────────────
+        Dim liaisonAccess As New List(Of AccessItem)()
+
+        ' اقرأ الـ liaison JSON من hidden field
+        If hfLiaisonListJSON.Value <> "" Then
+            Try
+                liaisonAccess = JsonConvert.DeserializeObject(Of List(Of AccessItem))(hfLiaisonListJSON.Value)
+            Catch
+                liaisonAccess = New List(Of AccessItem)()
+            End Try
+        End If
+
+        ' ── Save to DB in a transaction ──────────────────────────────────────
+        Using cn As New SqlConnection(CS)
+            cn.Open()
+            Dim tx = cn.BeginTransaction()
+
+            Try
+                ' 1. Insert Document_Tasks
+                Dim cmdTask As New SqlCommand(
+                    "INSERT INTO Document_Tasks
+                        (RequestedDocName, Instructions, Deadline, ReminderEvery, ReminderUnit,
+                         MicrosoftFormLink, CreatedBy, CreatedAt, CategoryID)
+                     OUTPUT INSERTED.TaskID
+                     VALUES (@name,@inst,@dl,@rev,@ru,@link,@by,GETDATE(),@cat)", cn, tx)
+
+                cmdTask.Parameters.AddWithValue("@name", taskName)
+                cmdTask.Parameters.AddWithValue("@inst", instructions)
+                cmdTask.Parameters.AddWithValue("@dl", deadline)
+                cmdTask.Parameters.AddWithValue("@rev", reminderEvery)
+                cmdTask.Parameters.AddWithValue("@ru", reminderUnit)
+                cmdTask.Parameters.AddWithValue("@link", If(taskLink, CObj(DBNull.Value)))
+                cmdTask.Parameters.AddWithValue("@by", CurrentUserID)
+                cmdTask.Parameters.AddWithValue("@cat", categoryID)
+
+                Dim newTaskID = CInt(cmdTask.ExecuteScalar())
+
+                ' 2. Insert Task_Programs
+                For Each pid In programIDs
+                    Dim cmdProg As New SqlCommand(
+                        "INSERT INTO Task_Programs (TaskID, ProgramID) VALUES (@t,@p)", cn, tx)
+                    cmdProg.Parameters.AddWithValue("@t", newTaskID)
+                    cmdProg.Parameters.AddWithValue("@p", pid)
+                    cmdProg.ExecuteNonQuery()
+                Next
+
+                ' 3. Insert Task_Assignees for liaison + manual persons
+                Dim allAssignees As New List(Of AccessItem)()
+                If liaisonAccess IsNot Nothing Then allAssignees.AddRange(liaisonAccess)
+                If manualAccess IsNot Nothing Then allAssignees.AddRange(manualAccess)
+
+                For Each a In allAssignees
+
+                    Dim canRead As Boolean = True
+                    Dim canDownload As Boolean = False
+                    Dim canEdit As Boolean = False
+                    Dim canDelete As Boolean = False
+                    Dim canUpload As Boolean = False
+
+                    Select Case taskCat
+                        Case "upload"
+                            canUpload = True
+                        Case "edit"
+                            canEdit = True
+                        Case "review"
+                            ' بس قراءة، الرابط بيكون في الـ instructions
+                    End Select
+
+                    Dim finalInstructions = instructions
+                    If taskCat = "review" AndAlso Not String.IsNullOrEmpty(taskLink) Then
+                        finalInstructions = instructions & If(String.IsNullOrEmpty(instructions), "", vbCrLf) & "Link: " & taskLink
+                    End If
+
+                    Dim cmdA As New SqlCommand(
+                     "INSERT INTO Task_Assignees
+                          (TaskID, UserID, CanRead, CanUpload, CanEdit, CanDownload, CanDelete,
+                             Status, TargetDocumentID)
+                        VALUES
+                         (@tid,@uid,@cr,@cu,@ce,@cd,@cdel,'Pending',@tdoc)", cn, tx)
+
+                    cmdA.Parameters.AddWithValue("@tid", newTaskID)
+                    cmdA.Parameters.AddWithValue("@uid", a.PersonID)
+                    cmdA.Parameters.AddWithValue("@cr", canRead)
+                    cmdA.Parameters.AddWithValue("@cu", canUpload)
+                    cmdA.Parameters.AddWithValue("@ce", canEdit)
+                    cmdA.Parameters.AddWithValue("@cd", canDownload)
+                    cmdA.Parameters.AddWithValue("@cdel", canDelete)
+                    cmdA.Parameters.AddWithValue("@tdoc", If(targetDocID.HasValue, CObj(targetDocID.Value), DBNull.Value))
+                    cmdA.ExecuteNonQuery()
+
+                Next
+
+                tx.Commit()
+
+                ' ── Redirect on success ──────────────────────────────────────
+                ScriptManager.RegisterStartupScript(Me, GetType(Page), "swal",
+                    "Swal.fire({icon:'success',title:'Task Created',text:'The task has been sent successfully.',confirmButtonText:'OK'}).then(()=>{ window.location='Dashboard.aspx'; });", True)
+
+            Catch ex As Exception
+                tx.Rollback()
+                ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
+                    $"Swal.fire({{icon:'error',title:'Error',text:'{ex.Message.Replace("'", "\'")}'}});", True)
+            End Try
+        End Using
+    End Sub
+
+    ' =========================================================================
+    '  CANCEL
+    ' =========================================================================
+
+    Protected Sub btnCancel_Click(sender As Object, e As EventArgs) Handles btnCancel.Click
+        Response.Redirect("TaskList.aspx")
+    End Sub
+
+    ' =========================================================================
+    '  HELPERS
+    ' =========================================================================
+
+    Private Function IsUpperManagement() As Boolean
+        Return CurrentRoleID = ROLE_DEAN OrElse
+               CurrentRoleID = ROLE_VICE_DEAN OrElse
+               CurrentRoleID = ROLE_VICE_DEAN_QUALITY OrElse
+               CurrentRoleID = ROLE_QUALITY_OFFICE
+    End Function
+
+    Protected Sub btnAddPerson_Click(sender As Object, e As EventArgs) Handles btnAddPerson.Click
+        txtPersonSearch.Text = ""
+        LoadPersonList("")   ' حمّل كل الأشخاص بدون فلتر
+        upPersonSearch.Update()
+        ScriptManager.RegisterStartupScript(Me, GetType(Page), "openPopup",
+        "document.getElementById('addPersonPopup').style.display='flex';", True)
+
+    End Sub
+
+    ' DTO for JSON deserialization
+    Public Class AccessItem
+        Public Property PersonID As Integer
+        Public Property AccessLevel As String
+    End Class
+
+End Class

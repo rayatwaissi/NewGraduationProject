@@ -50,6 +50,24 @@ Partial Public Class upload
     Protected WithEvents hfSelectedDepts As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
+    '''HiddenField1 control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents HiddenField1 As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''hfSelectedPrograms control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents hfSelectedPrograms As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
     '''hfSelectedPersonID control.
     '''</summary>
     '''<remarks>
@@ -57,24 +75,6 @@ Partial Public Class upload
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents hfSelectedPersonID As Global.System.Web.UI.WebControls.HiddenField
-
-    '''<summary>
-    '''TaskSection control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents TaskSection As Global.System.Web.UI.WebControls.Panel
-
-    '''<summary>
-    '''ddlTasks control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents ddlTasks As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''fuDocument control.
@@ -138,6 +138,33 @@ Partial Public Class upload
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents repDepts As Global.System.Web.UI.WebControls.Repeater
+
+    '''<summary>
+    '''chkAllPrograms control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents chkAllPrograms As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
+    '''upPrograms control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents upPrograms As Global.System.Web.UI.UpdatePanel
+
+    '''<summary>
+    '''repPrograms control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents repPrograms As Global.System.Web.UI.WebControls.Repeater
 
     '''<summary>
     '''btnAddPerson control.
