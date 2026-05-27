@@ -15,7 +15,7 @@
             --gray-500:#64748b; --gray-700:#334155; --gray-900:#0f172a;
             --success:#16a34a; --warning:#d97706; --danger:#dc2626;
             --shadow-sm:0 1px 3px rgba(0,0,0,0.08);
-            --shadow-md:0 4px 16px rgba(10,35,66,0.10);a
+            --shadow-md:0 4px 16px rgba(10,35,66,0.10);
             --shadow-lg:0 8px 32px rgba(10,35,66,0.14);
             --radius:10px; --radius-lg:16px;
         }
@@ -45,6 +45,11 @@
         .dept-item{flex:1;padding:14px;text-align:center;cursor:pointer;border-right:1px solid var(--gray-100);border-bottom:3px solid transparent;transition:all .15s;}
         .person-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--gray-100);font-size:13px;}
         .person-item:hover{background:var(--blue-50);}
+        .description-box{
+    resize:none;
+    height:90px;
+    overflow-y:auto;
+}
     </style>
 </asp:Content>
 
@@ -52,31 +57,83 @@
  <script>
 
      function addPersonToList() {
+
          const id = document.getElementById('<%= hfSelectedPersonID.ClientID %>').value;
          const name = document.getElementById('<%= hfSelectedPerson.ClientID %>').value;
-    const role = document.getElementById('<%= hfSelectedRole.ClientID %>').value;
-    if (!name) return;
-    const existing = document.querySelectorAll('[data-person-id="' + id + '"]');
-    if (existing.length > 0) { closePopup(); return; }
-    const div = document.createElement('div');
-    div.setAttribute('data-person-id', id);
-    div.style = 'display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--gray-100)';
+         const role = document.getElementById('<%= hfSelectedRole.ClientID %>').value;
+
+         if (!name) return;
+
+         const existing = document.querySelectorAll('[data-person-id="' + id + '"]');
+
+         if (existing.length > 0) {
+             closePopup();
+             return;
+         }
+
+         const div = document.createElement('div');
+
+         div.setAttribute('data-person-id', id);
+
+         div.style =
+             'display:flex;align-items:center;gap:14px;padding:11px 14px;border-bottom:1px solid var(--gray-100)';
+
          div.innerHTML = `
-    <div style="flex:1">
-        <div style="font-size:13px;font-weight:600">${name}</div>
-        <div style="font-size:11px;color:var(--gray-400)">${role}</div>
-    </div>
-    <select style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px">
-        <option value="View">View Only</option>
-        <option value="Download">View + Download</option>
-        <option value="Edit">Edit</option>
-        <option value="Full">Full Access</option>
-    </select>
-    <button type="button" onclick="removePerson(this)"
-        style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;padding:0 5px;">&times;</button>`;
-    document.getElementById('manualAccessList').appendChild(div);
-    updateAccessJSON();
-    closePopup();
+
+        <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">${name}</div>
+            <div style="font-size:11px;color:var(--gray-400)">
+                ${role}
+            </div>
+        </div>
+
+        <select
+            style="
+                font-size:12.5px;
+                border:1.5px solid var(--gray-200);
+                border-radius:7px;
+                padding:5px 9px;
+            ">
+
+            <option value="View">View Only</option>
+            <option value="Download">View + Download</option>
+            <option value="Edit">Edit</option>
+            <option value="Full">Full Access</option>
+
+        </select>
+
+        <label style="
+            display:flex;
+            align-items:center;
+            gap:5px;
+            font-size:12px;
+            color:var(--gray-600);
+            white-space:nowrap;
+        ">
+            <input type="checkbox" class="notify-checkbox"/>
+            Notify
+        </label>
+
+        <button
+            type="button"
+            onclick="removePerson(this)"
+            style="
+                background:none;
+                border:none;
+                cursor:pointer;
+                color:var(--danger);
+                font-size:16px;
+                padding:0 5px;
+            ">
+            &times;
+        </button>
+    `;
+
+         document.getElementById('manualAccessList').appendChild(div);
+
+         updateAccessJSON();
+
+         closePopup();
      }
 
 
@@ -85,17 +142,27 @@
          updateAccessJSON();
      }
 
-function updateAccessJSON() {
-    const items = document.querySelectorAll('[data-person-id]');
-    const list = [];
-    items.forEach(item => {
-        list.push({
-            PersonID: item.getAttribute('data-person-id'),
-            AccessLevel: item.querySelector('select').value
-        });
-    });
-    document.getElementById('<%= hfAccessListJSON.ClientID %>').value = JSON.stringify(list);
-}
+     function updateAccessJSON() {
+
+         const items = document.querySelectorAll('[data-person-id]');
+
+         const list = [];
+
+         items.forEach(item => {
+
+             list.push({
+                 PersonID: item.getAttribute('data-person-id'),
+
+                 AccessLevel: item.querySelector('select').value,
+
+                 Notify: item.querySelector('.notify-checkbox').checked
+             });
+
+         });
+
+         document.getElementById('<%= hfAccessListJSON.ClientID %>').value =
+             JSON.stringify(list);
+     }
 
 
 
@@ -115,9 +182,58 @@ function updateAccessJSON() {
              el.style.borderBottom = '3px solid #16a34a';
              el.style.background = '#f0fdf4';
          }
-         document.getElementById('<%= hfSelectedDepts.ClientID %>').value = Array.from(selected).join(',');
-        __doPostBack('<%= upLiaison.ClientID %>', '');
-     }
+         document.getElementById('<%= hfSelectedDepts.ClientID %>').value =
+             Array.from(selected).join(',');
+         __doPostBack('<%= upPrograms.UniqueID %>', '');     }
+     let selectedPrograms = new Set();
+     function toggleProgram(el, key) {
+
+         if (selectedPrograms.has(key)) {
+
+             selectedPrograms.delete(key);
+
+             el.style.borderBottom = '3px solid transparent';
+             el.style.background = '';
+
+         } else {
+
+             selectedPrograms.add(key);
+
+             el.style.borderBottom = '3px solid #16a34a';
+             el.style.background = '#f0fdf4';
+         }
+
+         document.getElementById('<%= hfSelectedPrograms.ClientID %>').value =
+            Array.from(selectedPrograms).join(',');
+    }
+
+     function toggleAllPrograms(chk) {
+
+         const programs = document.querySelectorAll('[id^="program-"]');
+
+         programs.forEach(el => {
+
+             const key = el.id.replace('program-', '');
+
+             if (chk.checked) {
+
+                 selectedPrograms.add(key);
+
+                 el.style.borderBottom = '3px solid #16a34a';
+                 el.style.background = '#f0fdf4';
+
+             } else {
+
+                 selectedPrograms.delete(key);
+
+                 el.style.borderBottom = '3px solid transparent';
+                 el.style.background = '';
+             }
+         });
+
+         document.getElementById('<%= hfSelectedPrograms.ClientID %>').value =
+        Array.from(selectedPrograms).join(',');
+}
 
      function toggleAll(chk) {
          const depts = document.querySelectorAll('[id^="dept-"]');
@@ -134,7 +250,7 @@ function updateAccessJSON() {
              }
          });
          document.getElementById('<%= hfSelectedDepts.ClientID %>').value = Array.from(selected).join(',');
-        __doPostBack('<%= upLiaison.ClientID %>', '');
+        __doPostBack('', '');
      }
 
      function showAddPersonPopup() {
@@ -155,22 +271,82 @@ function updateAccessJSON() {
         document.getElementById('<%= hfSelectedPerson.ClientID %>').value = name;
         document.getElementById('<%= hfSelectedRole.ClientID %>').value = role;
     }
+    
+     function restoreSelectedPrograms() {
 
-    window.onload = function() {
-        document.getElementById('<%= fuDocument.ClientID %>').onchange = function () {
-             if (this.files && this.files[0]) {
-                 document.getElementById('fileNameDisplay').innerHTML =
-                     '<strong>' + this.files[0].name + '</strong>';
+         const hidden = document.getElementById('<%= hfSelectedPrograms.ClientID %>').value;
+
+         if (!hidden) return;
+
+         selectedPrograms = new Set(); // إعادة بناء set
+
+         hidden.split(',').forEach(function (id) {
+
+             if (!id) return;
+
+             selectedPrograms.add(id);
+
+             const el = document.getElementById('program-' + id);
+
+             if (el) {
+                 el.style.borderBottom = '3px solid #16a34a';
+                 el.style.background = '#f0fdf4';
              }
-         };
-     };
- </script>
+         });
+     }
 
-<asp:ScriptManager ID="ScriptManager1" runat="server"/>
-<asp:HiddenField ID="hfSelectedPerson" runat="server"/>
+     window.addEventListener('load', function () {
+         var fu = document.getElementById('<%= fuDocument.ClientID %>');
+         if (fu) {
+             fu.addEventListener('change', function () {
+                 var name = this.files[0] ? this.files[0].name : 'Drag & drop your file here';
+                 document.getElementById('fileNameDisplay').innerHTML = '<strong>' + name + '</strong>';
+             });
+         }
+     });
+
+
+     function validateBeforeUpload() {
+         var depts = document.getElementById('<%= hfSelectedDepts.ClientID %>').value;
+         var programs = document.getElementById('<%= hfSelectedPrograms.ClientID %>').value;
+
+         if (!depts || depts.trim() === '') {
+             Swal.fire({
+                 icon: 'warning',
+                 title: 'Missing Fields',
+                 text: 'Please select at least one department.',
+                 confirmButtonText: 'OK'
+             });
+             return false;
+         }
+
+         if (!programs || programs.trim() === '') {
+             Swal.fire({
+                 icon: 'warning',
+                 title: 'Missing Fields',
+                 text: 'Please select at least one program.',
+                 confirmButtonText: 'OK'
+             });
+             return false;
+         }
+
+         return true;
+     }
+
+
+ </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <asp:ScriptManager ID="ScriptManager1" runat="server">
+    <Scripts></Scripts>
+</asp:ScriptManager>
+    
+    
+    <asp:HiddenField ID="hfSelectedPerson" runat="server"/>
 <asp:HiddenField ID="hfSelectedRole" runat="server"/>
 <asp:HiddenField ID="hfSelectedDepts" runat="server"/>
-    <asp:HiddenField ID="hfSelectedPersonID" runat="server"/> 
+<asp:HiddenField ID="HiddenField1" runat="server"/>
+<asp:HiddenField ID="hfSelectedPrograms" runat="server"/>
+<asp:HiddenField ID="hfSelectedPersonID" runat="server"/> 
 <div id="page-dean-upload" class="page">
   <div class="app-layout">
     <main class="main-content">
@@ -186,20 +362,7 @@ function updateAccessJSON() {
           </div>
 <div class="card-body">
 
- <asp:Panel ID="TaskSection" runat="server">
-    <div class="form-group">
-        <asp:Label runat="server"
-            CssClass="form-label"
-            Text="Select Upload Task" />
-        <asp:DropDownList
-            ID="ddlTasks"
-            runat="server"
-            CssClass="form-control"
-            AutoPostBack="true"
-            OnSelectedIndexChanged="ddlTasks_SelectedIndexChanged">
-        </asp:DropDownList>
-    </div>
-</asp:Panel>
+
  <asp:FileUpload ID="fuDocument" runat="server" Style="display:none"/>
 <div class="upload-zone" style="margin-bottom:18px;cursor:pointer;"
      onclick="document.getElementById('<%= fuDocument.ClientID %>').click()">
@@ -214,14 +377,6 @@ function updateAccessJSON() {
             <div style="font-size:11.5px;font-weight:700;color:var(--blue-700);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px;">
               Document Information
             </div>
-
-
-
-
-
-
-
-
 
             <div class="grid-3">
                 <!--Doc Name -->
@@ -243,8 +398,13 @@ function updateAccessJSON() {
               <!--Description-->
             <div class="form-group">
               <asp:Label runat="server" CssClass="form-label" Text="Description"/>
-              <asp:TextBox ID="txtDescription" runat="server" CssClass="form-control"
-                           TextMode="MultiLine" Rows="2" placeholder="Optional description..."/>
+              <asp:TextBox 
+    ID="txtDescription" 
+    runat="server" 
+    CssClass="form-control description-box"
+    TextMode="MultiLine"
+    Rows="2"
+    placeholder="Optional description..."/>
             </div>
 
             <hr class="divider"/>
@@ -268,14 +428,87 @@ function updateAccessJSON() {
               <div style="display:flex;border-bottom:1px solid var(--gray-200);">
               <asp:Repeater ID="repDepts" runat="server">
   <ItemTemplate>
-    <div id='dept-<%# Eval("DeptCode") %>'
-     onclick='toggleDept(this,"<%# Eval("DeptCode") %>")'
-         class="dept-item">
+  <div id='dept-<%# Eval("DeptID") %>'
+onclick='toggleDept(this,"<%# Eval("DeptID") %>")'
+class="dept-item">
       <div style="font-size:13px;font-weight:600;"><%# Eval("DeptName") %></div>
     </div>
   </ItemTemplate>
 </asp:Repeater>
               </div>
+
+                <!-- Programs Section -->
+<div style="margin-top:18px;background:var(--white);border:1.5px solid var(--gray-200);border-radius:10px;overflow:hidden;">
+
+    <!-- Header -->
+    <div style="padding:9px 14px;
+            background:var(--gray-50);
+            border-bottom:1px solid var(--gray-200);
+            display:flex;
+            justify-content:space-between;
+            align-items:center;">
+
+    <asp:Label runat="server"
+        style="font-size:11px;
+               font-weight:700;
+               color:var(--gray-500);"
+        Text="SELECT PROGRAMS"/>
+
+    <label style="display:flex;
+                  align-items:center;
+                  gap:5px;
+                  font-size:12px;
+                  color:var(--blue-600);
+                  font-weight:600;
+                  cursor:pointer;">
+
+        <asp:CheckBox ID="chkAllPrograms"
+            runat="server"
+            onclick="toggleAllPrograms(this)"/>
+
+        All Programs
+    </label>
+
+</div>
+
+  <asp:UpdatePanel ID="upPrograms" runat="server" UpdateMode="Conditional">
+    <ContentTemplate>
+
+        <!-- Programs -->
+        <div style="display:flex;border-bottom:1px solid var(--gray-200);flex-wrap:wrap;">
+
+            <asp:Repeater ID="repPrograms" runat="server">
+
+                <ItemTemplate>
+
+<div id='program-<%# Eval("ProgramID") %>'
+    class="dept-item"
+                         style="min-width:220px;"
+onclick='toggleProgram(this,"<%# Eval("ProgramID") %>")'>
+                        <div style="font-size:13px;font-weight:600;">
+                            <%# Eval("ProgramName") %>
+                        </div>
+
+                        <div style="font-size:11px;color:var(--gray-400);margin-top:4px;">
+<%# Eval("DeptName") %>                        </div>
+
+                    </div>
+
+                </ItemTemplate>
+
+            </asp:Repeater>
+
+        </div>
+
+    </ContentTemplate>
+
+
+      <Triggers>
+        <asp:PostBackTrigger ControlID="btnUpload"/>
+    </Triggers>
+</asp:UpdatePanel>
+
+</div>
 
               <!-- Access List Header -->
               <div style="padding:9px 14px;background:var(--gray-50);border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between;">
@@ -288,21 +521,57 @@ function updateAccessJSON() {
             <!--Access List-->
               <div id="access-list">
                 <asp:Repeater ID="repAccessList" runat="server">
-  <ItemTemplate>
-    <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--gray-100);">
-      <div style="flex:1;">
-        <div style="font-size:13px;font-weight:600;"><%# Eval("PersonName") %></div>
-        <div style="font-size:11px;color:var(--gray-400);"><%# Eval("PersonRole") %></div>
-      </div>
-      <asp:DropDownList ID="ddlAccess" runat="server"
-                        style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px;">
-        <asp:ListItem Value="View">View Only</asp:ListItem>
-        <asp:ListItem Value="Download">View + Download</asp:ListItem>
-        <asp:ListItem Value="Edit">Edit</asp:ListItem>
-        <asp:ListItem Value="Full">Full Access</asp:ListItem>
-      </asp:DropDownList>
-    </div>
-  </ItemTemplate>
+    <ItemTemplate>
+
+        <div style="display:flex;
+                    align-items:center;
+                    gap:14px;
+                    padding:11px 14px;
+                    border-bottom:1px solid var(--gray-100);">
+
+            <div style="flex:1;">
+
+                <div style="font-size:13px;font-weight:600;">
+                    <%# Eval("PersonName") %>
+                </div>
+
+                <div style="font-size:11px;color:var(--gray-400);">
+                    <%# Eval("PersonRole") %>
+                </div>
+
+            </div>
+
+            <asp:DropDownList ID="ddlAccess"
+                runat="server"
+                style="font-size:12.5px;
+                       border:1.5px solid var(--gray-200);
+                       border-radius:7px;
+                       padding:5px 9px;">
+
+                <asp:ListItem Value="View">View Only</asp:ListItem>
+                <asp:ListItem Value="Download">View + Download</asp:ListItem>
+                <asp:ListItem Value="Edit">Edit</asp:ListItem>
+                <asp:ListItem Value="Full">Full Access</asp:ListItem>
+
+            </asp:DropDownList>
+
+            <label style="
+                display:flex;
+                align-items:center;
+                gap:5px;
+                font-size:12px;
+                color:var(--gray-600);
+                white-space:nowrap;">
+
+                <input type="checkbox" />
+
+                Notify
+
+            </label>
+
+        </div>
+
+    </ItemTemplate>
 </asp:Repeater>
 
                 <asp:UpdatePanel ID="upLiaison" runat="server" UpdateMode="Conditional">
@@ -321,6 +590,18 @@ function updateAccessJSON() {
   <asp:ListItem Value="Edit">Edit</asp:ListItem>
   <asp:ListItem Value="Full">Full Access</asp:ListItem>
 </asp:DropDownList>
+
+    <label style="
+    display:flex;
+    align-items:center;
+    gap:5px;
+    font-size:12px;
+    color:var(--gray-600);
+    white-space:nowrap;">
+    <input type="checkbox" class="notify-checkbox"/>
+    Notify
+</label>
+
                             <button type="button" onclick="removePerson(this)"
     style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;padding:0 5px;">&times;</button>
                         </div>
@@ -334,6 +615,11 @@ function updateAccessJSON() {
                       </FooterTemplate>
                     </asp:Repeater>
                   </ContentTemplate>
+
+
+                    <Triggers>
+        <asp:PostBackTrigger ControlID="btnUpload"/>
+    </Triggers>
                 </asp:UpdatePanel>
 
               </div>
@@ -389,6 +675,9 @@ function updateAccessJSON() {
   <Triggers>
     <asp:AsyncPostBackTrigger ControlID="txtPersonSearch" EventName="TextChanged" />
   </Triggers>
+           <Triggers>
+    <asp:PostBackTrigger ControlID="btnUpload"/>
+</Triggers>
 </asp:UpdatePanel>
 
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
@@ -399,16 +688,24 @@ function updateAccessJSON() {
         </div>
       </div>
     </div>
+    <!-- Page Buttons -->
+<div style="display:flex;gap:20px;justify-content:center;margin-top:20px;margin-bottom:20px;">
 
+    <asp:Button ID="btnCancel" runat="server"
+        CssClass="btn btn-ghost"
+        Text="Cancel"
+        CausesValidation="false"
+        OnClick="btnCancel_Click"/>
 
-            <!-- Page Buttons -->
-            <div style="display:flex;gap:20px;justify-content:center;margin-top:20px;margin-bottom:20px;">
-              <asp:Button ID="btnCancel" runat="server" CssClass="btn btn-ghost"
-                          Text="Cancel" CausesValidation="false"
-                          OnClick="btnCancel_Click"/>
-              <asp:Button ID="btnUpload" runat="server" CssClass="btn btn-primary"
-                          Text="Upload Document"
-                          OnClick="btnUpload_Click"/>
+<asp:Button ID="btnUpload" runat="server"
+    CssClass="btn btn-primary"
+    Text="Upload Document"
+    OnClick="btnUpload_Click"
+    CausesValidation="false"
+    UseSubmitBehavior="true"
+    OnClientClick="return validateBeforeUpload();"/>
+
+</div>
             </div>
 
           </div>

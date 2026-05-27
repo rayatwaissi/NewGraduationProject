@@ -157,8 +157,8 @@
             }
             const val = Array.from(selected).join(',');
             document.getElementById('<%= hfSelectedDepts.ClientID %>').value = val;
-           __doPostBack('<%= upLiaison.ClientID %>', val);
-       }
+            __doPostBack('<%= upLiaison.ClientID %>', val);
+        }
         const selectedPrograms = new Set();
 
         function toggleProgram(el, key) {
@@ -225,7 +225,7 @@
                 }
             });
             document.getElementById('<%= hfSelectedDepts.ClientID %>').value = Array.from(selected).join(',');
-         __doPostBack('<%= upLiaison.ClientID %>', '');
+            __doPostBack('<%= upLiaison.ClientID %>', '');
         }
         function showAddPersonPopup() {
             document.getElementById('<%= hfSelectedPerson.ClientID %>').value = '';

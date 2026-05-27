@@ -1,156 +1,112 @@
 Imports System.Data
 Imports System.IO
 Imports ExcelDataReader
-
+Imports DocumentFormat.OpenXml.Packaging
 Public Class upload
     Inherits System.Web.UI.Page
+    Private Const ROLE_DEAN As Integer = 1
+    Private Const ROLE_VICE_DEAN As Integer = 2
+    Private Const ROLE_VICE_DEAN_QUALITY As Integer = 3
+    Private Const ROLE_QUALITY_OFFICE As Integer = 4
+    Private Const ROLE_DEPT_HEAD As Integer = 5
+    Private Const ROLE_LIAISON As Integer = 6
+    Private Const ROLE_STAFF As Integer = 7
+    Private Property CurrentUserID As Integer
+    Private Property CurrentRoleID As Integer
+    Private Property CurrentDeptID As Integer
+
+
 
     ' ============================================================
     '  Page Load
     ' ============================================================
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
 
-
-
-
+        ' ======================================================
+        ' 1. تسجيل الدخول
+        ' ======================================================
         If Session("UserID") Is Nothing Then
             Response.Redirect("Login.aspx")
         End If
-
-
-
-
+        CurrentUserID = CInt(Session("UserID"))
+        CurrentRoleID = CInt(Session("RoleID"))
+        CurrentDeptID = If(Session("DeptID") IsNot Nothing AndAlso Session("DeptID").ToString() <> "", CInt(Session("DeptID")), 0)
         Dim roleID As Integer = CInt(Session("RoleID"))
         Dim userID As Integer = CInt(Session("UserID"))
 
-
-
-        If roleID > 4 Then
-
+        ' ======================================================
+        ' 2. صلاحيات الرفع
+        ' ======================================================
+        If roleID = ROLE_STAFF Then
             Dim sql As String = "
-        SELECT COUNT(*) 
-        FROM Task_Assignees
-        WHERE UserID = @UserID
-        AND CanUpload = 1
-        AND Status = 'Pending'"
+    SELECT COUNT(*) 
+    FROM Task_Assignees
+    WHERE UserID = @UserID
+    AND CanUpload = 1
+    AND Status = 'Pending'"
 
             Dim params As New Dictionary(Of String, Object) From {
-                {"@UserID", userID}
-            }
+        {"@UserID", userID}
+    }
 
             Dim count As Integer = CInt(DB.ExecuteScalar(sql, params))
 
             If count = 0 Then
                 Response.Redirect("Dashboard.aspx")
             End If
-
         End If
 
-        ' أضيفي هاد السطر
-
+        ' ======================================================
+        ' 3. أول تحميل فقط
+        ' ======================================================
         If Not IsPostBack Then
             LoadCategories()
             LoadAcademicYears()
             LoadDepartments()
             LoadPersonList("")
-            LoadUploadTasks()
+        End If
 
+        ' ======================================================
+        ' 4. بعد أي PostBack (الأهم)
+        ' ======================================================
+        If IsPostBack Then
 
-            TaskSection.Visible = (roleID > 4)
+            Dim selectedDepts As String = hfSelectedDepts.Value
+
+            If Not String.IsNullOrEmpty(selectedDepts) Then
+
+                LoadProgramsByDepartments(selectedDepts)
+                LoadLiaisonsForDepts(selectedDepts)
+
+            Else
+
+                repPrograms.DataSource = Nothing
+                repPrograms.DataBind()
+
+                repLiaison.DataSource = Nothing
+                repLiaison.DataBind()
+
+            End If
+
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(),
+            "restorePrograms", "restoreSelectedPrograms();", True)
 
         End If
 
-
+        ' ======================================================
+        ' 5. Access List من Session
+        ' ======================================================
         If Session("AccessList") IsNot Nothing Then
             repAccessList.DataSource = Session("AccessList")
             repAccessList.DataBind()
         End If
 
-
-
-
-
-
-
-
-
-
     End Sub
 
 
 
 
 
-    Protected Sub ddlTasks_SelectedIndexChanged(
-    sender As Object,
-    e As EventArgs)
-
-        If ddlTasks.SelectedValue = "0" Then Exit Sub
-
-        Dim sql As String = "
-        SELECT 
-            DT.RequestedDocName,
-            DT.CategoryID
-        FROM Task_Assignees TA
-        INNER JOIN Document_Tasks DT
-            ON TA.TaskID = DT.TaskID
-        WHERE TA.AssigneeID = @ID"
-
-        Dim params As New Dictionary(Of String, Object) From {
-        {"@ID", ddlTasks.SelectedValue}
-    }
-
-        Dim dt As DataTable = DB.GetData(sql, params)
-
-        If dt.Rows.Count > 0 Then
-
-            txtDocName.Text =
-            dt.Rows(0)("RequestedDocName").ToString()
-
-            ddlCategory.SelectedValue =
-            dt.Rows(0)("CategoryID").ToString()
-
-        End If
-
-    End Sub
-
-
-
-
-
-
-
-
-    Private Sub LoadUploadTasks()
-
-        Dim userID As Integer = CInt(Session("UserID"))
-
-        Dim sql As String = "
-        SELECT 
-            TA.AssigneeID,
-            DT.RequestedDocName
-        FROM Task_Assignees TA
-        INNER JOIN Document_Tasks DT
-            ON TA.TaskID = DT.TaskID
-        WHERE TA.UserID = @UserID
-        AND TA.CanUpload = 1
-        AND TA.Status = 'Pending'"
-
-        Dim params As New Dictionary(Of String, Object) From {
-        {"@UserID", userID}
-    }
-
-        Dim dt As DataTable = DB.GetData(sql, params)
-
-        ddlTasks.DataSource = dt
-        ddlTasks.DataTextField = "RequestedDocName"
-        ddlTasks.DataValueField = "AssigneeID"
-        ddlTasks.DataBind()
-
-        ddlTasks.Items.Insert(0,
-        New ListItem("-- Select Task --", "0"))
-
-    End Sub
 
 
     ' ============================================================
@@ -177,40 +133,75 @@ Public Class upload
     End Sub
 
     Private Sub LoadDepartments()
+        Dim sql As String
 
-        Dim sql As String = "
-        SELECT 
-            DeptID AS DeptCode,
-            DeptName
-        FROM Departments
-        ORDER BY DeptName"
+        If IsUpperManagement() Then
+            sql = "SELECT DeptID, DeptName FROM Departments ORDER BY DeptName"
+        ElseIf CurrentRoleID = ROLE_LIAISON Then
+            sql = "SELECT DeptID, DeptName FROM Departments ORDER BY DeptName"
+        Else
+            sql = "SELECT DeptID, DeptName FROM Departments WHERE DeptID = @DeptID"
+        End If
 
-        Dim dt As DataTable = DB.GetData(sql)
+        Dim params As New Dictionary(Of String, Object)
+        If Not IsUpperManagement() AndAlso CurrentRoleID <> ROLE_LIAISON Then
+            params.Add("@DeptID", CurrentDeptID)
+        End If
 
+        Dim dt As DataTable = DB.GetData(sql, params)
         repDepts.DataSource = dt
         repDepts.DataBind()
-
     End Sub
 
     Private Sub LoadPersonList(search As String)
-        Dim sql As String
+        Dim sql As String = ""
         Dim params As New Dictionary(Of String, Object)
+        Dim term As String = "%" & search & "%"
 
-        If String.IsNullOrEmpty(search) Then
-            sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName,
+        Select Case CurrentRoleID
+
+            Case ROLE_DEAN, ROLE_VICE_DEAN, ROLE_VICE_DEAN_QUALITY, ROLE_QUALITY_OFFICE
+                sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName,
                           r.RoleName AS PersonRole
                    FROM Users u
                    LEFT JOIN Roles r ON u.RoleID = r.RoleID
+                   WHERE (u.FullName LIKE @Search OR r.RoleName LIKE @Search)
+                     AND u.UserID <> @UID
                    ORDER BY u.FullName"
-        Else
-            sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName,
+                params.Add("@Search", term)
+                params.Add("@UID", CurrentUserID)
+
+            Case ROLE_LIAISON
+                sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName,
                           r.RoleName AS PersonRole
                    FROM Users u
                    LEFT JOIN Roles r ON u.RoleID = r.RoleID
-                   WHERE u.FullName LIKE @Search
+                   WHERE (u.FullName LIKE @Search OR r.RoleName LIKE @Search)
+                     AND u.UserID <> @UID
+                     AND (u.RoleID = " & ROLE_LIAISON & "
+                          OR (u.RoleID IN (" & ROLE_STAFF & "," & ROLE_DEPT_HEAD & ") AND u.DeptID = " & CurrentDeptID & "))
                    ORDER BY u.FullName"
-            params.Add("@Search", "%" & search & "%")
-        End If
+                params.Add("@Search", term)
+                params.Add("@UID", CurrentUserID)
+
+            Case ROLE_DEPT_HEAD
+                sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName,
+                          r.RoleName AS PersonRole
+                   FROM Users u
+                   LEFT JOIN Roles r ON u.RoleID = r.RoleID
+                   WHERE (u.FullName LIKE @Search OR r.RoleName LIKE @Search)
+                     AND u.UserID <> @UID
+                     AND u.RoleID = " & ROLE_STAFF & "
+                     AND u.DeptID = " & CurrentDeptID & "
+                   ORDER BY u.FullName"
+                params.Add("@Search", term)
+                params.Add("@UID", CurrentUserID)
+
+            Case Else
+                repPersonList.DataSource = Nothing
+                repPersonList.DataBind()
+                Return
+        End Select
 
         Dim dt As DataTable = DB.GetData(sql, params)
         repPersonList.DataSource = dt
@@ -244,13 +235,27 @@ Public Class upload
     '  تحديث Liaisons عند تغيير الأقسام
     ' ============================================================
     Protected Sub Page_PreRender(sender As Object, e As EventArgs) Handles Me.PreRender
+
         Dim selectedDepts As String = hfSelectedDepts.Value
+
         If Not String.IsNullOrEmpty(selectedDepts) Then
             LoadLiaisonsForDepts(selectedDepts)
-        Else
-            repLiaison.DataSource = Nothing
-            repLiaison.DataBind()
         End If
+
+    End Sub
+
+
+
+
+    Protected Sub hfSelectedDepts_ValueChanged(sender As Object, e As EventArgs)
+
+        Dim selectedDepts As String = hfSelectedDepts.Value
+
+        If Not String.IsNullOrEmpty(selectedDepts) Then
+            LoadProgramsByDepartments(selectedDepts)
+            upPrograms.Update()
+        End If
+
     End Sub
 
     Private Sub LoadLiaisonsForDepts(deptIds As String)
@@ -264,17 +269,57 @@ Public Class upload
         If safeIds.Count = 0 Then Return
 
         Dim safeDeptIds As String = String.Join(",", safeIds)
+        Dim sql As String = ""
 
-        Dim sql As String = "
-    SELECT u.UserID,
-           u.FullName  AS LiaisonName,
-           r.RoleName  AS LiaisonRole,
-           d.DeptName  AS DeptCode
-    FROM   Users u
-    INNER JOIN Departments d ON u.DeptID = d.DeptID
-    LEFT  JOIN Roles       r ON u.RoleID = r.RoleID
-    WHERE  d.DeptID IN (" & safeDeptIds & ")
-    ORDER BY d.DeptName, u.FullName"
+        Select Case CurrentRoleID
+
+            Case ROLE_DEAN, ROLE_VICE_DEAN, ROLE_VICE_DEAN_QUALITY, ROLE_QUALITY_OFFICE
+                sql = "
+            SELECT u.UserID,
+                   u.FullName AS LiaisonName,
+                   r.RoleName AS LiaisonRole,
+                   d.DeptName AS DeptCode
+            FROM Users u
+            INNER JOIN Departments d ON u.DeptID = d.DeptID
+            LEFT JOIN Roles r ON u.RoleID = r.RoleID
+            WHERE d.DeptID IN (" & safeDeptIds & ")
+            ORDER BY d.DeptName, u.FullName"
+
+            Case ROLE_LIAISON
+                sql = "
+            SELECT u.UserID,
+                   u.FullName AS LiaisonName,
+                   r.RoleName AS LiaisonRole,
+                   d.DeptName AS DeptCode
+            FROM Users u
+            INNER JOIN Departments d ON u.DeptID = d.DeptID
+            LEFT JOIN Roles r ON u.RoleID = r.RoleID
+            WHERE u.UserID <> " & CurrentUserID & "
+              AND (
+                  (u.RoleID = " & ROLE_LIAISON & " AND u.DeptID IN (" & safeDeptIds & "))
+               OR (u.RoleID IN (" & ROLE_STAFF & "," & ROLE_DEPT_HEAD & ") AND u.DeptID = " & CurrentDeptID & " AND " & CurrentDeptID & " IN (" & safeDeptIds & "))
+              )
+            ORDER BY d.DeptName, u.FullName"
+
+            Case ROLE_DEPT_HEAD
+                sql = "
+            SELECT u.UserID,
+                   u.FullName AS LiaisonName,
+                   r.RoleName AS LiaisonRole,
+                   d.DeptName AS DeptCode
+            FROM Users u
+            INNER JOIN Departments d ON u.DeptID = d.DeptID
+            LEFT JOIN Roles r ON u.RoleID = r.RoleID
+            WHERE u.RoleID = " & ROLE_STAFF & "
+              AND u.DeptID = " & CurrentDeptID & "
+            ORDER BY u.FullName"
+
+            Case Else
+                repLiaison.DataSource = Nothing
+                repLiaison.DataBind()
+                upLiaison.Update()
+                Return
+        End Select
 
         Dim dt As DataTable = DB.GetData(sql)
         repLiaison.DataSource = dt
@@ -329,25 +374,23 @@ Public Class upload
         Dim uploadedBy As Integer = CInt(Session("UserID"))
         Dim categoryID As Integer = CInt(ddlCategory.SelectedValue)
         Dim academicYear As String = ddlAcademicYear.SelectedValue
-        Dim deptID As Object = If(Session("DeptID") IsNot Nothing AndAlso
-                                  Session("DeptID").ToString() <> "",
-                                  CObj(CInt(Session("DeptID"))), DBNull.Value)
+
         ' استخراج النص
         Dim extractedText As String = ExtractText(fullPath, fileExt)
 
         Dim sqlDoc As String = "
-    INSERT INTO Documents
-        (DocumentName, FileType, FilePath, DeptID, CategoryID,
-         AcademicYear, Description, ExtractedText, UploadedBy, IsPublic, IsDeleted, CurrentVersion)
-    VALUES
-        (@DocName, @FileType, @FilePath, @DeptID, @CategoryID,
-         @AcademicYear, @Description, @ExtractedText, @UploadedBy, 0, 0, 1)"
-
+INSERT INTO Documents
+    (DocumentName, FileType, FilePath, CategoryID,
+     AcademicYear, Description, ExtractedText,
+     UploadedBy, IsPublic, IsDeleted, CurrentVersion)
+VALUES
+    (@DocName, @FileType, @FilePath, @CategoryID,
+     @AcademicYear, @Description, @ExtractedText,
+     @UploadedBy, 0, 0, 1)"
         Dim paramsDoc As New Dictionary(Of String, Object) From {
     {"@DocName", txtDocName.Text.Trim()},
     {"@FileType", fileExt.TrimStart(".")},
     {"@FilePath", relativePath},
-    {"@DeptID", deptID},
     {"@CategoryID", categoryID},
     {"@AcademicYear", academicYear},
     {"@Description", txtDescription.Text.Trim()},
@@ -365,26 +408,71 @@ Public Class upload
             newDocID = DB.ExecuteWithID(sqlDoc, paramsDoc)
 
 
-            If ddlTasks.SelectedValue <> "0" Then
+            ' حفظ في Document_Versions
+            Dim sqlVersion As String = "
+INSERT INTO Document_Versions
+    (DocumentID, VersionNumber, FilePath, EditedBy, EditComment, CreatedAt)
+VALUES
+    (@DocumentID, 1, @FilePath, @EditedBy, @EditComment, GETDATE())"
 
-                Dim sqlUpdate As String = "
-        UPDATE Task_Assignees
-        SET
-            UploadedDocID = @DocID,
-            Status = 'Done',
-            CompletedAt = GETDATE()
-        WHERE AssigneeID = @AssigneeID"
+            Dim paramsVersion As New Dictionary(Of String, Object) From {
+    {"@DocumentID", newDocID},
+    {"@FilePath", relativePath},
+    {"@EditedBy", uploadedBy},
+    {"@EditComment", "Initial upload"}
+}
+            DB.Execute(sqlVersion, paramsVersion)
 
-                Dim paramsUpdate As New Dictionary(Of String, Object) From {
-                    {"@DocID", newDocID},
-                    {"@AssigneeID", ddlTasks.SelectedValue}
+            Dim selectedPrograms As String = hfSelectedPrograms.Value
+
+            If Not String.IsNullOrEmpty(selectedPrograms) Then
+
+                Dim programs() As String = selectedPrograms.Split(",")
+
+                For Each programID As String In programs
+
+                    If IsNumeric(programID) Then
+
+                        Dim sqlProgram As String = "
+                    INSERT INTO Document_Programs
+                        (DocumentID, ProgramID)
+                    VALUES
+                        (@DocumentID, @ProgramID)"
+
+                        Dim paramsProgram As New Dictionary(Of String, Object) From {
+                    {"@DocumentID", newDocID},
+                    {"@ProgramID", CInt(programID)}
                 }
 
-                DB.Execute(sqlUpdate, paramsUpdate)
+                        DB.Execute(sqlProgram, paramsProgram)
+
+                    End If
+
+                Next
 
             End If
 
 
+            Dim assigneeID As String = Request.QueryString("AssigneeID")
+
+            If Not String.IsNullOrEmpty(assigneeID) Then
+
+                Dim sqlUpdate As String = "
+            UPDATE Task_Assignees
+            SET
+                UploadedDocID = @DocID,
+                Status = 'Done',
+                CompletedAt = GETDATE()
+            WHERE AssigneeID = @AssigneeID"
+
+                Dim paramsUpdate As New Dictionary(Of String, Object) From {
+            {"@DocID", newDocID},
+            {"@AssigneeID", assigneeID}
+        }
+
+                DB.Execute(sqlUpdate, paramsUpdate)
+
+            End If
 
         Catch ex As Exception
             ShowError("Database error: " & ex.Message)
@@ -487,6 +575,8 @@ Public Class upload
                 Case ".xlsx", ".xls"
                     text = ExtractExcelText(filePath)
 
+                Case ".docx"
+                    text = ExtractWordText(filePath)
             End Select
 
         Catch ex As Exception
@@ -530,7 +620,66 @@ Public Class upload
         End Using
         Return sb.ToString()
     End Function
+    Private Function ExtractWordText(filePath As String) As String
+        Dim sb As New System.Text.StringBuilder()
 
+        Using doc = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(filePath, False)
+            Dim body = doc.MainDocumentPart.Document.Body
+            For Each para In body.Elements(Of DocumentFormat.OpenXml.Wordprocessing.Paragraph)()
+                sb.AppendLine(para.InnerText)
+            Next
+        End Using
 
+        Return sb.ToString()
+    End Function
+    Private Sub LoadProgramsByDepartments(deptIds As String)
+
+        Dim ids() As String = deptIds.Split(",")
+
+        Dim safeIds As New List(Of String)
+
+        For Each id As String In ids
+
+            Dim trimmed As String = id.Trim()
+
+            If IsNumeric(trimmed) Then
+                safeIds.Add(trimmed)
+            End If
+
+        Next
+
+        If safeIds.Count = 0 Then
+
+            repPrograms.DataSource = Nothing
+            repPrograms.DataBind()
+            Return
+
+        End If
+
+        Dim safeDeptIds As String = String.Join(",", safeIds)
+
+        Dim sql As String = "
+    SELECT
+        p.ProgramID,
+        p.ProgramName,
+        d.DeptName
+    FROM Programs p
+    INNER JOIN Departments d
+        ON p.DeptID = d.DeptID
+    WHERE p.DeptID IN (" & safeDeptIds & ")
+    ORDER BY p.ProgramName"
+
+        Dim dt As DataTable = DB.GetData(sql)
+
+        repPrograms.DataSource = dt
+        repPrograms.DataBind()
+
+    End Sub
+    Private Function IsUpperManagement() As Boolean
+        Return CurrentRoleID = ROLE_DEAN OrElse
+               CurrentRoleID = ROLE_VICE_DEAN OrElse
+               CurrentRoleID = ROLE_VICE_DEAN_QUALITY OrElse
+               CurrentRoleID = ROLE_QUALITY_OFFICE
+    End Function
 
 End Class
