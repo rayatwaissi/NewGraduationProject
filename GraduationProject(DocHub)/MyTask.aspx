@@ -73,6 +73,7 @@
        .pendingGrid {
     display: grid;
     grid-template-columns: 1fr;
+    max-height: 340px; overflow-y: auto;
 }
 
 .pendingGrid .taskItem {
@@ -335,29 +336,33 @@ text-decoration :none;
         </div>
 
         <asp:Panel ID="pnlCompletedTable" runat="server">
-            <table class="completedTable">
-                <thead>
-                    <tr>
-                        <th>DOCUMENT</th>
-                        <th>REQUESTED BY</th>
-                        <th>DEADLINE</th>
-                        <th>COMPLETED</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <asp:Repeater ID="rptCompleted" runat="server">
-                        <ItemTemplate>
-                            <tr>
-                                <td><%# Eval("TaskName") %></td>
-                                <td><%# Eval("RequestedBy") %></td>
-                                <td><%# Eval("Deadline") %></td>
-                                <td><span class="badgeDone">✓ <%# Eval("CompletedDate") %></span></td>
-                            </tr>
-                        </ItemTemplate>
-                    </asp:Repeater>
-                </tbody>
-            </table>
-        </asp:Panel>
+    <table class="completedTable">
+        <thead>
+            <tr>
+                <th>DOCUMENT</th>
+                <th>REQUESTED BY</th>
+                <th>DEADLINE</th>
+                <th>COMPLETED</th>
+            </tr>
+        </thead>
+    </table>
+    <div style="max-height: 250px; overflow-y: auto;">
+        <table class="completedTable">
+            <tbody>
+                <asp:Repeater ID="rptCompleted" runat="server">
+                    <ItemTemplate>
+                        <tr>
+                            <td><%# Eval("TaskName") %></td>
+                            <td><%# Eval("RequestedBy") %></td>
+                            <td><%# Eval("Deadline") %></td>
+                            <td><span class="badgeDone">✓ <%# Eval("CompletedDate") %></span></td>
+                        </tr>
+                    </ItemTemplate>
+                </asp:Repeater>
+            </tbody>
+        </table>
+    </div>
+</asp:Panel>
 
         <asp:Panel ID="pnlNoCompleted" runat="server" Visible="false">
             <div class="emptyState">No completed tasks yet.</div>

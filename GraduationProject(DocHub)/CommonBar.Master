@@ -1,4 +1,4 @@
-﻿<%@ Master Language="VB" AutoEventWireup="true"
+﻿<%@ Master Language="VB" AutoEventWireup="true" 
     CodeBehind="CommonBar.master.vb"
     Inherits="GraduationProject_DocHub_.CommonBar" %>
 
