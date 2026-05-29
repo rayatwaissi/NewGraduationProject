@@ -13,6 +13,8 @@ Public Class Dashboard
         End If
 
         If Not IsPostBack Then
+            CheckAndSendReminders()   ' ← أضيفيها أول شي
+
             Dim roleID As Integer = Session("RoleID")
             Dim userID As Integer = Session("UserID")
             Dim deptID As Integer = 0
@@ -278,5 +280,61 @@ Public Class Dashboard
             con.Close()
         End Try
     End Sub
+    Private Sub CheckAndSendReminders()
+        Dim userID = CInt(Session("UserID"))
+        Dim connStr = ConfigurationManager.ConnectionStrings("DocHubDB").ConnectionString
 
+        Using cn As New SqlConnection(connStr)
+            cn.Open()
+            ' جيبي كل التاسكات اللي عليها Reminder ومستحقة اليوم
+            Dim cmd As New SqlCommand("
+            SELECT ta.TaskID, ta.UserID AS AssigneeID, dt.RequestedDocName,
+                   dt.Deadline, dt.ReminderEvery, dt.ReminderUnit,
+                   dt.CreatedAt, dt.CreatedBy
+            FROM Task_Assignees ta
+            JOIN Document_Tasks dt ON dt.TaskID = ta.TaskID
+            WHERE ta.UserID = @uid
+              AND ta.Status = 'Pending'
+              AND dt.ReminderEvery IS NOT NULL
+              AND (
+                  -- ما في إشعار Reminder اتبعث اليوم لهاد التاسك
+                  NOT EXISTS (
+                      SELECT 1 FROM Notifications n
+                      WHERE n.AssigneeID = ta.UserID
+                        AND n.UserID = dt.CreatedBy
+                        AND n.[Type] = 'Reminder'
+                        AND CAST(n.CreatedAt AS DATE) = CAST(GETDATE() AS DATE)
+                        AND n.Message LIKE '%' + dt.RequestedDocName + '%'
+                  )
+              )
+              AND (
+                  CASE dt.ReminderUnit
+                      WHEN 'hour' THEN DATEADD(HOUR, dt.ReminderEvery, dt.CreatedAt)
+                      WHEN 'day'  THEN DATEADD(DAY,  dt.ReminderEvery, dt.CreatedAt)
+                      WHEN 'week' THEN DATEADD(WEEK, dt.ReminderEvery, dt.CreatedAt)
+                  END <= GETDATE()
+              )", cn)
+            cmd.Parameters.AddWithValue("@uid", userID)
+
+            Dim dt As New DataTable()
+            dt.Load(cmd.ExecuteReader())
+
+            For Each row As DataRow In dt.Rows
+                Dim taskID = CInt(row("TaskID"))
+                Dim taskName = row("RequestedDocName").ToString()
+                Dim deadline = CDate(row("Deadline"))
+                Dim createdBy = CInt(row("CreatedBy"))
+                Dim msg = $"Reminder: Task ""{taskName}"" is still pending. Deadline: {deadline:dd/MM/yyyy}"
+
+                ' حفظ الإشعار في DB
+                Dim cmdN As New SqlCommand(
+                    "INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt)
+                 VALUES (@uid, @aid, @msg, 'Reminder', 0, GETDATE())", cn)
+                cmdN.Parameters.AddWithValue("@uid", createdBy)
+                cmdN.Parameters.AddWithValue("@aid", userID)
+                cmdN.Parameters.AddWithValue("@msg", msg)
+                cmdN.ExecuteNonQuery()
+            Next
+        End Using
+    End Sub
 End Class

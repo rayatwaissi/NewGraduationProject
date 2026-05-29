@@ -84,6 +84,42 @@
             margin-bottom: 14px;
         }
         .footer-note { text-align: center; font-size: 11.5px; color: #94a3b8; margin-top: 16px; }
+
+        .password-wrapper {
+    position: relative;
+}
+
+.password-input {
+    padding-right: 42px;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 16px;
+    color: #64748b;
+    user-select: none;
+}
+
+.toggle-password:hover {
+    color: #1f6fb2;
+}
+.forgot-link {
+    text-decoration: none;
+    color: #1f6fb2;
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: color 0.15s;
+}
+
+.forgot-link:hover {
+    color: #1a5a94;
+    text-decoration: underline;
+}
+
     </style>
 </head>
 <body>
@@ -111,20 +147,33 @@
                     placeholder="your@university.edu.jo"/>
             </div>
 
-            <div class="form-group">
-                <label class="form-label">Password</label>
-                <asp:TextBox ID="txtPassword" runat="server"
-                    CssClass="form-control"
-                    TextMode="Password"
-                    placeholder="••••••••"/>
-            </div>
+         <div class="form-group">
+    <label class="form-label">Password</label>
 
-            <div class="remember-row">
-                <label>
-                    <asp:CheckBox ID="chkRemember" runat="server"/>
-                    Remember me
-                </label>
-            </div>
+    <div class="password-wrapper">
+        <asp:TextBox ID="txtPassword" runat="server"
+            CssClass="form-control password-input"
+            TextMode="Password"
+            placeholder="••••••••"/>
+
+        <span class="toggle-password" onclick="togglePassword()">
+            👁
+        </span>
+    </div>
+</div>
+
+      <div class="remember-row">
+    <label>
+        <asp:CheckBox ID="chkRemember" runat="server"/>
+        Remember me
+    </label>
+
+    <a href="https://eservices.ju.edu.jo/juresetpassword/" 
+       class="forgot-link"
+       target="_blank">
+        Forgot Password?
+    </a>
+</div>
 
             <asp:Button ID="btnLogin" runat="server"
                 CssClass="btn-login"
@@ -136,5 +185,18 @@
     </div>
 
 </form>
+
+<script>
+    function togglePassword() {
+        const passwordBox = document.getElementById('<%= txtPassword.ClientID %>');
+
+        if (passwordBox.type === "password") {
+            passwordBox.type = "text";
+        } else {
+            passwordBox.type = "password";
+        }
+    }
+</script>
+
 </body>
 </html>

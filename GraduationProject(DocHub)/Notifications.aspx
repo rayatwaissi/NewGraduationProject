@@ -263,7 +263,7 @@
 
                         <div class="notifAction">
                             <div class="notifAction">
-                                <asp:Button  ID="btnView" runat="server" Text="View" CssClass="btnView"  OnClick="btnView_Click"   CommandArgument='<%# Container.ItemIndex %>'/>
+                                <asp:Button  ID="btnView" runat="server" Text="View" CssClass="btnView"  OnClick="btnView_Click"  CommandArgument='<%# Eval("NotificationID") %>'/>
                             </div>
 
                         </div>

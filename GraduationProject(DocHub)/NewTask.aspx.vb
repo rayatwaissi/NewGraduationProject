@@ -2,7 +2,8 @@
 Imports System.Data.SqlClient
 Imports System.Web.UI.WebControls
 Imports Newtonsoft.Json
-
+Imports System.Net.Mail
+Imports System.Net
 Public Class NewTask
     Inherits System.Web.UI.Page
 
@@ -577,6 +578,12 @@ Public Class NewTask
                     cmdA.Parameters.AddWithValue("@cdel", canDelete)
                     cmdA.Parameters.AddWithValue("@tdoc", If(targetDocID.HasValue, CObj(targetDocID.Value), DBNull.Value))
                     cmdA.ExecuteNonQuery()
+                    ' ── حفظ الإشعار في DB ──
+                    Dim notifMsg = $"You have been assigned a new task: ""{taskName}"". Deadline: {deadline:dd/MM/yyyy}"
+                    SaveNotification(cn, tx, a.PersonID, newTaskID, notifMsg)
+
+                    ' ── إرسال إيميل ──
+                    SendEmailNotification(a.PersonID, taskName, deadline, instructions)
                 Next
 
                 tx.Commit()
@@ -632,5 +639,71 @@ Public Class NewTask
         Public Property PersonID As Integer
         Public Property AccessLevel As String
     End Class
+
+
+    Private Sub SaveNotification(cn As SqlConnection, tx As SqlClient.SqlTransaction,
+                              assigneeUserID As Integer, taskID As Integer, message As String)
+        Dim cmd As New SqlCommand(
+            "INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt)
+         VALUES (@uid, @aid, @msg, 'NewTask', 0, GETDATE())", cn, tx)
+        cmd.Parameters.AddWithValue("@uid", CurrentUserID)      ' اللي عمل التاسك
+        cmd.Parameters.AddWithValue("@aid", assigneeUserID)     ' اللي عليه التاسك
+        cmd.Parameters.AddWithValue("@msg", message)
+        cmd.ExecuteNonQuery()
+    End Sub
+
+
+    Private Sub SendEmailNotification(assigneeUserID As Integer, taskName As String,
+                                   deadline As Date, instructions As String)
+        Try
+            Dim email As String = ""
+            Dim fullName As String = ""
+
+            ' ← connection منفصل بدون tx
+            Using cn2 As New SqlConnection(CS)
+                Dim cmd As New SqlCommand(
+                "SELECT Email, FullName FROM Users WHERE UserID = @uid", cn2)
+                cmd.Parameters.AddWithValue("@uid", assigneeUserID)
+                cn2.Open()
+                Using reader = cmd.ExecuteReader()
+                    If reader.Read() Then
+                        email = reader("Email").ToString()
+                        fullName = reader("FullName").ToString()
+                    End If
+                End Using
+            End Using
+
+            If email = "" Then Return
+
+            Dim mail As New MailMessage()
+            mail.From = New MailAddress("rayatwaissi12@gmail.com", "DocHub")
+            mail.To.Add(email)
+            mail.Subject = $"New Task Assigned: {taskName}"
+            mail.IsBodyHtml = True
+            mail.Body = $"
+            <div style='font-family:sans-serif;padding:20px;'>
+                <h3 style='color:#0a2241;'>Hello {fullName},</h3>
+                <p>You have been assigned a new task:</p>
+                <table style='border-collapse:collapse;width:100%;'>
+                    <tr><td style='padding:8px;font-weight:bold;'>Task:</td>
+                        <td style='padding:8px;'>{taskName}</td></tr>
+                    <tr style='background:#f5f5f5;'><td style='padding:8px;font-weight:bold;'>Deadline:</td>
+                        <td style='padding:8px;'>{deadline:dd/MM/yyyy}</td></tr>
+                    <tr><td style='padding:8px;font-weight:bold;'>Instructions:</td>
+                        <td style='padding:8px;'>{instructions}</td></tr>
+                </table>
+                <p style='color:#888;margin-top:20px;'>DocHub System</p>
+            </div>"
+
+            Dim smtp As New SmtpClient("smtp.gmail.com", 587)
+            smtp.EnableSsl = True
+            smtp.Credentials = New NetworkCredential("rayatwaissi12@gmail.com", "clzz mzpt qhay ubvy")
+            smtp.Send(mail)
+
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, GetType(Page), "emailErr",
+        $"console.log('Email Error: {ex.Message.Replace("'", "")}');", True)
+        End Try
+    End Sub
 
 End Class
