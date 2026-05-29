@@ -208,11 +208,13 @@ text-decoration :none;
      
 
         .completedTable {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+     font-size: 13px;
+}
 
+      
         .completedTable th {
             text-align: left;
             padding: 10px 16px;
@@ -310,8 +312,7 @@ text-decoration :none;
                             <%# Eval("Instruction") %>
                         </div>
                        <div class="taskBtns">
- <%# GetActionButton(Eval("TaskType").ToString(), Eval("TaskLink").ToString(), Eval("AssigneeID").ToString()) %>
-
+<%# GetActionButton(Eval("TaskType").ToString(), Eval("TaskLink").ToString(), Eval("AssigneeID").ToString(), Eval("DocID").ToString()) %>
     <asp:LinkButton
         runat="server"
         CssClass="btnMark"
@@ -335,7 +336,7 @@ text-decoration :none;
             ✅ Completed Tasks (<asp:Label ID="lblCompletedHeader" runat="server" Text="0"></asp:Label>)
         </div>
 
-        <asp:Panel ID="pnlCompletedTable" runat="server">
+       <asp:Panel ID="pnlCompletedTable" runat="server">
     <table class="completedTable">
         <thead>
             <tr>

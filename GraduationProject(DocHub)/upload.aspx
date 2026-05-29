@@ -57,115 +57,134 @@
  <script>
 
      function addPersonToList() {
-
          const id = document.getElementById('<%= hfSelectedPersonID.ClientID %>').value;
-         const name = document.getElementById('<%= hfSelectedPerson.ClientID %>').value;
-         const role = document.getElementById('<%= hfSelectedRole.ClientID %>').value;
+        const name = document.getElementById('<%= hfSelectedPerson.ClientID %>').value;
+    const role = document.getElementById('<%= hfSelectedRole.ClientID %>').value;
+        const dept = document.getElementById('<%= hfSelectedDeptName.ClientID %>').value;
 
-         if (!name) return;
+        if (!name) return;
 
-         const existing = document.querySelectorAll('[data-person-id="' + id + '"]');
+        const existing = document.querySelectorAll('[data-person-id="' + id + '"]');
+        if (existing.length > 0) {
+            resetPopup();
+            return;
+        }
 
-         if (existing.length > 0) {
-             closePopup();
-             return;
-         }
-
-         const div = document.createElement('div');
-
-         div.setAttribute('data-person-id', id);
-
-         div.style =
-             'display:flex;align-items:center;gap:14px;padding:11px 14px;border-bottom:1px solid var(--gray-100)';
-
+        const div = document.createElement('div');
+        div.setAttribute('data-person-id', id);
+        div.style = 'display:flex;align-items:center;gap:14px;padding:11px 14px;border-bottom:1px solid var(--gray-100)';
          div.innerHTML = `
+    <div style="flex:1">
+        <div class="person-name" style="font-size:13px;font-weight:600">${name}</div>
+        <div class="person-role" style="font-size:11px;color:var(--gray-400)">${role}${dept ? ' \u00B7 ' + dept : ''}</div>
+    </div>
+    <select style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px;">
+        <option value="View Only">View Only</option>
+        <option value="View + Download">View + Download</option>
+        <option value="Edit">Edit</option>
+        <option value="Full Access">Full Access</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--gray-600);white-space:nowrap;">
+        <input type="checkbox" class="notify-checkbox"/> Notify
+    </label>
+    <button type="button" onclick="removePerson(this)"
+        style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;padding:0 5px;">
+        &times;</button>`;
 
-        <div style="flex:1">
-            <div style="font-size:13px;font-weight:600">${name}</div>
-            <div style="font-size:11px;color:var(--gray-400)">
-                ${role}
-            </div>
-        </div>
-
-        <select
-            style="
-                font-size:12.5px;
-                border:1.5px solid var(--gray-200);
-                border-radius:7px;
-                padding:5px 9px;
-            ">
-
-            <option value="View">View Only</option>
-            <option value="Download">View + Download</option>
-            <option value="Edit">Edit</option>
-            <option value="Full">Full Access</option>
-
-        </select>
-
-        <label style="
-            display:flex;
-            align-items:center;
-            gap:5px;
-            font-size:12px;
-            color:var(--gray-600);
-            white-space:nowrap;
-        ">
-            <input type="checkbox" class="notify-checkbox"/>
-            Notify
-        </label>
-
-        <button
-            type="button"
-            onclick="removePerson(this)"
-            style="
-                background:none;
-                border:none;
-                cursor:pointer;
-                color:var(--danger);
-                font-size:16px;
-                padding:0 5px;
-            ">
-            &times;
-        </button>
-    `;
-
-         document.getElementById('manualAccessList').appendChild(div);
-
-         updateAccessJSON();
-
-         closePopup();
+        document.getElementById('manualAccessList').appendChild(div);
+        updateAccessJSON();
+        resetPopup();
+    }
+     // أضيفي الدالة
+     function resetPopup() {
+         document.getElementById('<%= hfSelectedPerson.ClientID %>').value = '';
+         document.getElementById('<%= hfSelectedPersonID.ClientID %>').value = '';
+    document.getElementById('<%= hfSelectedRole.ClientID %>').value = '';
+         document.getElementById('<%= hfSelectedDeptName.ClientID %>').value = '';
+         document.querySelectorAll('.person-item').forEach(d => d.style.background = '');
      }
-
-
      function removePerson(btn) {
-         btn.closest('[data-person-id]').remove();
-         updateAccessJSON();
-     }
+         const item = btn.closest('[data-person-id]');
+         const isManual = item.closest('#manualAccessList') !== null;
+
+         if (!isManual) {
+             const pid = item.getAttribute('data-person-id');
+             const hf = document.getElementById('<%= hfRemovedPersons.ClientID %>');
+            const current = hf.value ? hf.value.split(',') : [];
+            if (!current.includes(pid)) current.push(pid);
+            hf.value = current.join(',');
+        }
+
+        item.remove();
+        if (isManual) updateAccessJSON();
+    }
 
      function updateAccessJSON() {
-
-         const items = document.querySelectorAll('[data-person-id]');
-
+         const items = document.querySelectorAll('#manualAccessList [data-person-id]');
          const list = [];
-
          items.forEach(item => {
-
+             const sel = item.querySelector('select');
              list.push({
                  PersonID: item.getAttribute('data-person-id'),
-
-                 AccessLevel: item.querySelector('select').value,
-
-                 Notify: item.querySelector('.notify-checkbox').checked
+                 PersonName: item.querySelector('.person-name').textContent.trim(),
+                 PersonRole: item.querySelector('.person-role').textContent.trim(),
+                 AccessLevel: sel ? sel.value : 'View',
+                 Notify: item.querySelector('.notify-checkbox') ? item.querySelector('.notify-checkbox').checked : false
              });
-
          });
-
-         document.getElementById('<%= hfAccessListJSON.ClientID %>').value =
-             JSON.stringify(list);
+         document.getElementById('<%= hfAccessListJSON.ClientID %>').value = JSON.stringify(list);
      }
 
 
+     function pageLoad() {
+         // استعادة تلوين الأقسام
+         const deptsVal = document.getElementById('<%= hfSelectedDepts.ClientID %>').value;
+    if (deptsVal) {
+        selected.clear();
+        deptsVal.split(',').forEach(function(id) {
+            if (!id) return;
+            selected.add(id);
+            const el = document.getElementById('dept-' + id);
+            if (el) {
+                el.style.borderBottom = '3px solid #16a34a';
+                el.style.background = '#f0fdf4';
+            }
+        });
+    }
 
+    // استعادة البرامج
+    restoreSelectedPrograms();
+
+    // استعادة manualAccessList
+         const json = document.getElementById('<%= hfAccessListJSON.ClientID %>').value;
+         if (!json || json === '[]') return;
+         try {
+             const container = document.getElementById('manualAccessList');
+             container.innerHTML = '';
+             JSON.parse(json).forEach(item => {
+                 const div = document.createElement('div');
+                 div.setAttribute('data-person-id', item.PersonID);
+                 div.style = 'display:flex;align-items:center;gap:14px;padding:11px 14px;border-bottom:1px solid var(--gray-100)';
+                 div.innerHTML = `
+                <div style="flex:1">
+                    <div class="person-name" style="font-size:13px;font-weight:600">${item.PersonName}</div>
+<div class="person-role" style="font-size:11px;color:var(--gray-400)">${item.PersonRole}</div>                </div>
+               <select style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px;">
+    <option value="View Only" ${item.AccessLevel === 'View Only' ? 'selected' : ''}>View Only</option>
+    <option value="View + Download" ${item.AccessLevel === 'View + Download' ? 'selected' : ''}>View + Download</option>
+    <option value="Edit" ${item.AccessLevel === 'Edit' ? 'selected' : ''}>Edit</option>
+    <option value="Full Access" ${item.AccessLevel === 'Full Access' ? 'selected' : ''}>Full Access</option>
+</select>
+                <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--gray-600);white-space:nowrap;">
+                    <input type="checkbox" class="notify-checkbox" ${item.Notify ? 'checked' : ''}/> Notify
+                </label>
+                <button type="button" onclick="removePerson(this)"
+                    style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;padding:0 5px;">
+                    &times;</button>`;
+                 container.appendChild(div);
+             });
+         } catch (e) { }
+     }
      function searchPersons(value) {
          __doPostBack('<%= txtPersonSearch.UniqueID %>', value);
      }
@@ -182,9 +201,29 @@
              el.style.borderBottom = '3px solid #16a34a';
              el.style.background = '#f0fdf4';
          }
-         document.getElementById('<%= hfSelectedDepts.ClientID %>').value =
-             Array.from(selected).join(',');
-         __doPostBack('<%= upPrograms.UniqueID %>', '');     }
+         const val = Array.from(selected).join(',');
+         document.getElementById('<%= hfSelectedDepts.ClientID %>').value = val;
+         __doPostBack('<%= upLiaison.ClientID %>', val);
+}
+
+function toggleAll(chk) {
+    const depts = document.querySelectorAll('[id^="dept-"]');
+    depts.forEach(el => {
+        const key = el.id.replace('dept-', '');
+        if (chk.checked) {
+            selected.add(key);
+            el.style.borderBottom = '3px solid #16a34a';
+            el.style.background = '#f0fdf4';
+        } else {
+            selected.delete(key);
+            el.style.borderBottom = '3px solid transparent';
+            el.style.background = '';
+        }
+    });
+    const val = Array.from(selected).join(',');
+    document.getElementById('<%= hfSelectedDepts.ClientID %>').value = val;
+    __doPostBack('<%= upLiaison.ClientID %>', val);
+}
      let selectedPrograms = new Set();
      function toggleProgram(el, key) {
 
@@ -235,23 +274,7 @@
         Array.from(selectedPrograms).join(',');
 }
 
-     function toggleAll(chk) {
-         const depts = document.querySelectorAll('[id^="dept-"]');
-         depts.forEach(el => {
-             const key = el.id.replace('dept-', '');
-             if (chk.checked) {
-                 selected.add(key);
-                 el.style.borderBottom = '3px solid #16a34a';
-                 el.style.background = '#f0fdf4';
-             } else {
-                 selected.delete(key);
-                 el.style.borderBottom = '3px solid transparent';
-                 el.style.background = '';
-             }
-         });
-         document.getElementById('<%= hfSelectedDepts.ClientID %>').value = Array.from(selected).join(',');
-        __doPostBack('', '');
-     }
+    
 
      function showAddPersonPopup() {
          document.getElementById('addPersonPopup').style.display = 'flex';
@@ -264,12 +287,13 @@
         document.getElementById('<%= hfSelectedRole.ClientID %>').value = '';
     }
 
-    function selectPerson(el, id, name, role) {
-        document.querySelectorAll('.person-item').forEach(d => d.style.background = '');
-        el.style.background = 'var(--blue-50)';
-        document.getElementById('<%= hfSelectedPersonID.ClientID %>').value = id;
+     function selectPerson(el, id, name, role, dept) {
+         document.querySelectorAll('.person-item').forEach(d => d.style.background = '');
+         el.style.background = 'var(--blue-50)';
+         document.getElementById('<%= hfSelectedPersonID.ClientID %>').value = id;
         document.getElementById('<%= hfSelectedPerson.ClientID %>').value = name;
-        document.getElementById('<%= hfSelectedRole.ClientID %>').value = role;
+    document.getElementById('<%= hfSelectedRole.ClientID %>').value = role;
+        document.getElementById('<%= hfSelectedDeptName.ClientID %>').value = dept || '';
     }
     
      function restoreSelectedPrograms() {
@@ -306,33 +330,35 @@
      });
 
 
-     function validateBeforeUpload() {
-         var depts = document.getElementById('<%= hfSelectedDepts.ClientID %>').value;
-         var programs = document.getElementById('<%= hfSelectedPrograms.ClientID %>').value;
+     function collectAllAccessLevels() {
+         updateAccessJSON();
 
-         if (!depts || depts.trim() === '') {
-             Swal.fire({
-                 icon: 'warning',
-                 title: 'Missing Fields',
-                 text: 'Please select at least one department.',
-                 confirmButtonText: 'OK'
-             });
-             return false;
-         }
+         const liaisonItems = document.querySelectorAll('#access-list [data-person-id]');
+         const liaisonList = [];
+         const removedIDs = document.getElementById('<%= hfRemovedPersons.ClientID %>').value
+        .split(',').filter(x => x.trim() !== '');
 
-         if (!programs || programs.trim() === '') {
-             Swal.fire({
-                 icon: 'warning',
-                 title: 'Missing Fields',
-                 text: 'Please select at least one program.',
-                 confirmButtonText: 'OK'
-             });
-             return false;
-         }
+    liaisonItems.forEach(item => {
+        const pid = item.getAttribute('data-person-id');
+        if (removedIDs.includes(pid)) return;
+        
+        const sel = item.querySelector('select');
+        if (!sel) return;
 
-         return true;
+        const nameEl = item.querySelector('[style*="font-weight:600"]');
+        const roleEl = item.querySelector('[style*="gray-400"]');
+
+        liaisonList.push({
+            PersonID: pid,
+            PersonName: nameEl ? nameEl.textContent.trim() : '',
+            PersonRole: roleEl ? roleEl.textContent.trim() : '',
+            AccessLevel: sel.value
+        });
+    });
+
+         document.getElementById('<%= hfLiaisonAccessJSON.ClientID %>').value =
+             JSON.stringify(liaisonList);
      }
-
 
  </script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -344,9 +370,11 @@
     <asp:HiddenField ID="hfSelectedPerson" runat="server"/>
 <asp:HiddenField ID="hfSelectedRole" runat="server"/>
 <asp:HiddenField ID="hfSelectedDepts" runat="server"/>
-<asp:HiddenField ID="HiddenField1" runat="server"/>
 <asp:HiddenField ID="hfSelectedPrograms" runat="server"/>
 <asp:HiddenField ID="hfSelectedPersonID" runat="server"/> 
+    <asp:HiddenField ID="hfRemovedPersons" runat="server"/>
+    <asp:HiddenField ID="hfLiaisonAccessJSON" runat="server"/>
+    <asp:HiddenField ID="hfSelectedDeptName" runat="server"/>
 <div id="page-dean-upload" class="page">
   <div class="app-layout">
     <main class="main-content">
@@ -471,50 +499,36 @@ class="dept-item">
 
 </div>
 
-  <asp:UpdatePanel ID="upPrograms" runat="server" UpdateMode="Conditional">
-    <ContentTemplate>
-
-        <!-- Programs -->
-        <div style="display:flex;border-bottom:1px solid var(--gray-200);flex-wrap:wrap;">
-
-            <asp:Repeater ID="repPrograms" runat="server">
-
-                <ItemTemplate>
-
-<div id='program-<%# Eval("ProgramID") %>'
-    class="dept-item"
-                         style="min-width:220px;"
-onclick='toggleProgram(this,"<%# Eval("ProgramID") %>")'>
-                        <div style="font-size:13px;font-weight:600;">
-                            <%# Eval("ProgramName") %>
-                        </div>
-
-                        <div style="font-size:11px;color:var(--gray-400);margin-top:4px;">
-<%# Eval("DeptName") %>                        </div>
-
-                    </div>
-
-                </ItemTemplate>
-
-            </asp:Repeater>
-
-        </div>
-
-    </ContentTemplate>
+  
 
 
-      <Triggers>
-        <asp:PostBackTrigger ControlID="btnUpload"/>
-    </Triggers>
-</asp:UpdatePanel>
+            
 
-</div>
+                <asp:UpdatePanel ID="upLiaison" runat="server" UpdateMode="Conditional">
+                  <ContentTemplate>
+
+                      <%-- ← Programs بتنحط هنا --%>
+    <div style="display:flex;border-bottom:1px solid var(--gray-200);flex-wrap:wrap;">
+        <asp:Repeater ID="repPrograms" runat="server">
+            <ItemTemplate>
+                <div id='program-<%# Eval("ProgramID") %>'
+                     class="dept-item"
+                     style="min-width:220px;"
+                     onclick='toggleProgram(this,"<%# Eval("ProgramID") %>")'>
+                    <div style="font-size:13px;font-weight:600;"><%# Eval("ProgramName") %></div>
+                    <div style="font-size:11px;color:var(--gray-400);margin-top:4px;"><%# Eval("DeptName") %></div>
+                </div>
+            </ItemTemplate>
+        </asp:Repeater>
+    </div>
+                                      <asp:Panel ID="pnlAccessSection" runat="server">
 
               <!-- Access List Header -->
               <div style="padding:9px 14px;background:var(--gray-50);border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between;">
                 <asp:Label runat="server" style="font-size:11px;font-weight:700;color:var(--gray-500);" Text="ACCESS LIST"/>
               <asp:Button ID="btnAddPerson" runat="server" CssClass="btn btn-outline btn-sm"
     Text="+ Add Person"
+                  OnClick="btnAddPerson_Click"
     OnClientClick="showAddPersonPopup(); return false;"
     CausesValidation="false"/>
               </div>
@@ -573,22 +587,18 @@ onclick='toggleProgram(this,"<%# Eval("ProgramID") %>")'>
 
     </ItemTemplate>
 </asp:Repeater>
-
-                <asp:UpdatePanel ID="upLiaison" runat="server" UpdateMode="Conditional">
-                  <ContentTemplate>
                     <asp:Repeater ID="repLiaison" runat="server">
                       <ItemTemplate>
 <div data-person-id="<%# Eval("UserID") %>" style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--gray-100);">                          <div style="flex:1;">
     <asp:HiddenField ID="hfLiaisonID" runat="server" Value='<%# Eval("UserID") %>'/>                        
     <div style="font-size:13px;font-weight:600;"><%# Eval("LiaisonName") %></div>
-                            <div style="font-size:11px;color:var(--gray-400);"><%# Eval("LiaisonRole") %> · <%# Eval("DeptCode") %></div>
-                          </div>
-                        <asp:DropDownList ID="ddlLiaisonAccess" runat="server"
+<div style="font-size:11px;color:var(--gray-400);"><%# Eval("LiaisonRole") %> &middot; <%# Eval("DeptCode") %></div>                          </div>
+                       <asp:DropDownList ID="ddlLiaisonAccess" runat="server"
     style="font-size:12.5px;border:1.5px solid var(--gray-200);border-radius:7px;padding:5px 9px;">
-  <asp:ListItem Value="View">View Only</asp:ListItem>
-  <asp:ListItem Value="Download">View + Download</asp:ListItem>
-  <asp:ListItem Value="Edit">Edit</asp:ListItem>
-  <asp:ListItem Value="Full">Full Access</asp:ListItem>
+    <asp:ListItem Value="View Only">View Only</asp:ListItem>
+    <asp:ListItem Value="View + Download">View + Download</asp:ListItem>
+    <asp:ListItem Value="Edit">Edit</asp:ListItem>
+    <asp:ListItem Value="Full Access">Full Access</asp:ListItem>
 </asp:DropDownList>
 
     <label style="
@@ -613,22 +623,23 @@ onclick='toggleProgram(this,"<%# Eval("ProgramID") %>")'>
                           </div>
                         </asp:Panel>
                       </FooterTemplate>
-                    </asp:Repeater>
+                    </asp:Repeater></asp:Panel>
                   </ContentTemplate>
+   
+ 
 
-
-                    <Triggers>
-        <asp:PostBackTrigger ControlID="btnUpload"/>
-    </Triggers>
+                  
                 </asp:UpdatePanel>
 
-              </div>
+             
             </div>
 
-    <div id="manualAccessList"></div>
+
+                    <div id="manualAccessList"></div>
+   
+
 <asp:HiddenField ID="hfAccessListJSON" runat="server"/>
-
-
+    </div> 
          <!-- Popup -->
 
     <div id="addPersonPopup"
@@ -662,12 +673,11 @@ onclick='toggleProgram(this,"<%# Eval("ProgramID") %>")'>
         <asp:Repeater ID="repPersonList" runat="server">
             <ItemTemplate>
                 <div class="person-item"
-                     onclick="selectPerson(this,'<%# Eval("PersonID") %>','<%# Eval("PersonName") %>','<%# Eval("PersonRole") %>')">
-
-                    <div style="font-weight:600;"><%# Eval("PersonName") %></div>
-                    <div style="font-size:11px;color:var(--gray-400);"><%# Eval("PersonRole") %></div>
-                </div>
-            </ItemTemplate>
+     onclick="selectPerson(this,'<%# Eval("PersonID") %>','<%# Eval("PersonName") %>','<%# Eval("PersonRole") %>','<%# Eval("DeptName") %>')">
+    <div style="font-weight:600;"><%# Eval("PersonName") %></div>
+<div style="font-size:11px;color:var(--gray-400);"><%# Eval("PersonRole") %> &middot; <%# Eval("DeptName") %></div>
+                    </div>
+                    </ItemTemplate>
         </asp:Repeater>
 
     </div>
@@ -703,17 +713,17 @@ onclick='toggleProgram(this,"<%# Eval("ProgramID") %>")'>
     OnClick="btnUpload_Click"
     CausesValidation="false"
     UseSubmitBehavior="true"
-    OnClientClick="return validateBeforeUpload();"/>
+    OnClientClick="collectAllAccessLevels();"/>
 
-</div>
-            </div>
+    </div>
+            
+                </div> <!-- card-body -->
 
-          </div>
-        </div>
-      </div>
+        </div> <!-- card -->
+      </div> <!-- content-area -->
+
     </main>
-  </div>
-</div>
+  </div> <!-- app-layout -->
+</div> <!-- page-dean-upload -->
 
 </asp:Content>
-

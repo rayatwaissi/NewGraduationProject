@@ -50,15 +50,6 @@ Partial Public Class upload
     Protected WithEvents hfSelectedDepts As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
-    '''HiddenField1 control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents HiddenField1 As Global.System.Web.UI.WebControls.HiddenField
-
-    '''<summary>
     '''hfSelectedPrograms control.
     '''</summary>
     '''<remarks>
@@ -75,6 +66,33 @@ Partial Public Class upload
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents hfSelectedPersonID As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''hfRemovedPersons control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents hfRemovedPersons As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''hfLiaisonAccessJSON control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents hfLiaisonAccessJSON As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''hfSelectedDeptName control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents hfSelectedDeptName As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
     '''fuDocument control.
@@ -149,13 +167,13 @@ Partial Public Class upload
     Protected WithEvents chkAllPrograms As Global.System.Web.UI.WebControls.CheckBox
 
     '''<summary>
-    '''upPrograms control.
+    '''upLiaison control.
     '''</summary>
     '''<remarks>
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents upPrograms As Global.System.Web.UI.UpdatePanel
+    Protected WithEvents upLiaison As Global.System.Web.UI.UpdatePanel
 
     '''<summary>
     '''repPrograms control.
@@ -165,6 +183,15 @@ Partial Public Class upload
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents repPrograms As Global.System.Web.UI.WebControls.Repeater
+
+    '''<summary>
+    '''pnlAccessSection control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents pnlAccessSection As Global.System.Web.UI.WebControls.Panel
 
     '''<summary>
     '''btnAddPerson control.
@@ -183,15 +210,6 @@ Partial Public Class upload
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents repAccessList As Global.System.Web.UI.WebControls.Repeater
-
-    '''<summary>
-    '''upLiaison control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents upLiaison As Global.System.Web.UI.UpdatePanel
 
     '''<summary>
     '''repLiaison control.
