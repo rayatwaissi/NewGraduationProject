@@ -318,7 +318,7 @@ Public Class NewTask
                               SELECT 1 FROM Document_Access da
                               WHERE da.DocumentID = d.DocumentID
                                 AND da.UserID = @uid
-                                AND da.AccessLevel = 'Full'
+                                AND da.AccessLevel = 'Full Access'
                           ))
                    ORDER BY d.DocumentName"
 
