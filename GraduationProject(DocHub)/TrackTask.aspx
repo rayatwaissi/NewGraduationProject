@@ -15,9 +15,28 @@
         .badge          { border-radius:20px; padding:3px 12px; font-size:11px; font-weight:500; margin-right:auto;margin-left :auto;}
         .badge-progress { background:#fff3e0; color:#e65100; }
         .badge-done     { background:#e8f5e9; color:#2e7d32; }
-        .taskMeta       { display: grid; grid-template-columns: repeat(3, 1fr);gap: 12px 30px; padding: 9px 20px;background: #fafbfd; border-bottom: 1px solid #eef1f6; font-size: 12px; color: #555; max-width: 100%; margin: 0 auto; }
-        .taskMetaWrapper {display: flex;justify-content: center;background: #fafbfd;}
+      .taskMeta        { 
+    display: grid; 
+    grid-template-columns: repeat(3, minmax(0, 1fr)); 
+    gap: 10px 24px; 
+    padding: 10px 20px; 
+    background: #fafbfd; 
+    border-bottom: 1px solid #eef1f6; 
+    font-size: 12px; 
+    color: #555;
+    align-items: start;
+}
 
+.taskMeta span {
+    min-width: 0;
+    word-break: break-word;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: center;      /* ← النص بالنص */
+    align-items: center;     /* ← يمركز المحتوى داخل الـ flex */
+}
+.taskMetaWrapper { background: #fafbfd; }
         .taskMeta b     { color:#0a2241; }
         .deadlineWarn   { color:#e53935; font-weight:600; }
         .deadlineOverdue{ color:#b71c1c; font-weight:700; }

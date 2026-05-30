@@ -2,8 +2,10 @@
 Imports System.Data.SqlClient
 Imports System.Web.UI.WebControls
 Imports Newtonsoft.Json
+
 Imports System.Net.Mail
 Imports System.Net
+
 Public Class NewTask
     Inherits System.Web.UI.Page
 
@@ -319,7 +321,8 @@ Public Class NewTask
                               SELECT 1 FROM Document_Access da
                               WHERE da.DocumentID = d.DocumentID
                                 AND da.UserID = @uid
-                                AND da.AccessLevel = 'Full'
+
+                                AND da.AccessLevel = 'Full Access'
                           ))
                    ORDER BY d.DocumentName"
 
@@ -578,12 +581,14 @@ Public Class NewTask
                     cmdA.Parameters.AddWithValue("@cdel", canDelete)
                     cmdA.Parameters.AddWithValue("@tdoc", If(targetDocID.HasValue, CObj(targetDocID.Value), DBNull.Value))
                     cmdA.ExecuteNonQuery()
+
                     ' ── حفظ الإشعار في DB ──
                     Dim notifMsg = $"You have been assigned a new task: ""{taskName}"". Deadline: {deadline:dd/MM/yyyy}"
                     SaveNotification(cn, tx, a.PersonID, newTaskID, notifMsg)
 
                     ' ── إرسال إيميل ──
                     SendEmailNotification(a.PersonID, taskName, deadline, instructions)
+
                 Next
 
                 tx.Commit()
@@ -705,5 +710,6 @@ Public Class NewTask
         $"console.log('Email Error: {ex.Message.Replace("'", "")}');", True)
         End Try
     End Sub
+
 
 End Class

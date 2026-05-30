@@ -28,26 +28,27 @@ Public Class MyTask
 
     Private Sub LoadMyTasks()
         Dim sql As String = "
-            SELECT
-                ta.AssigneeID,
-                dt.TaskID,
-                dt.RequestedDocName   AS TaskName,
-                dt.Deadline,
-                dt.ReminderEvery,
-                dt.MicrosoftFormLink,
-                dt.Instructions,
-                ta.Status,
-                ta.CompletedAt,
-                ta.CanUpload,
-                ta.CanEdit,
-                creator.FullName      AS CreatedByName,
-                dt.CreatedAt          AS RequestedDate
-            FROM  Task_Assignees  ta
-            JOIN  Document_Tasks  dt      ON ta.TaskID    = dt.TaskID
-            JOIN  Users           creator ON dt.CreatedBy = creator.UserID
-            WHERE ta.UserID = @UserID
-            ORDER BY dt.Deadline ASC
-        "
+    SELECT
+        ta.AssigneeID,
+        ta.TargetDocumentID,
+        dt.TaskID,
+        dt.RequestedDocName   AS TaskName,
+        dt.Deadline,
+        dt.ReminderEvery,
+        dt.MicrosoftFormLink,
+        dt.Instructions,
+        ta.Status,
+        ta.CompletedAt,
+        ta.CanUpload,
+        ta.CanEdit,
+        creator.FullName      AS CreatedByName,
+        dt.CreatedAt          AS RequestedDate
+    FROM  Task_Assignees  ta
+    JOIN  Document_Tasks  dt      ON ta.TaskID    = dt.TaskID
+    JOIN  Users           creator ON dt.CreatedBy = creator.UserID
+    WHERE ta.UserID = @UserID
+    ORDER BY dt.Deadline ASC
+"
 
         Dim pending As New DataTable
         Dim completed As New DataTable
@@ -66,6 +67,7 @@ Public Class MyTask
             tbl.Columns.Add("TaskLink")
             tbl.Columns.Add("Deadline")
             tbl.Columns.Add("CompletedDate")
+            tbl.Columns.Add("DocID")
         Next
 
         Using conn As New SqlConnection(ConnStr)
@@ -101,23 +103,24 @@ Public Class MyTask
                         If Not IsDBNull(reader("CompletedAt")) Then
                             completedDate = Convert.ToDateTime(reader("CompletedAt")).ToString("MMM d, yyyy")
                         End If
+                        Dim docID As String = If(IsDBNull(reader("TargetDocumentID")), "", reader("TargetDocumentID").ToString())
 
                         Dim rowData() As Object = {
-                            CInt(reader("AssigneeID")),
-                            CInt(reader("TaskID")),
-                            reader("TaskName").ToString(),
-                            reader("CreatedByName").ToString(),
-                            requestedDate,
-                            daysLeft,
-                            "Every " & reader("ReminderEvery").ToString() & " days",
-                            hasMSForm,
-                            reader("Instructions").ToString(),
-                            taskType,
-                            formLink,
-                            deadlineStr,
-                            completedDate
-                        }
-
+    CInt(reader("AssigneeID")),
+    CInt(reader("TaskID")),
+    reader("TaskName").ToString(),
+    reader("CreatedByName").ToString(),
+    requestedDate,
+    daysLeft,
+    "Every " & reader("ReminderEvery").ToString() & " days",
+    hasMSForm,
+    reader("Instructions").ToString(),
+    taskType,
+    formLink,
+    deadlineStr,
+    completedDate,
+    docID          ' ← هاد ناقص
+}
                         If reader("Status").ToString() = "Done" Then
                             completed.Rows.Add(rowData)
                         Else
@@ -167,15 +170,19 @@ Public Class MyTask
     End Sub
 
     ' دالة مساعدة لتوليد زر الأكشن حسب نوع التاسك
-    Protected Function GetActionButton(taskType As String, taskLink As String, assigneeID As String) As String
+    Protected Function GetActionButton(taskType As String, taskLink As String, assigneeID As String, docID As String) As String
         Select Case taskType.ToLower()
             Case "upload"
-                Return "<a href='upload.aspx?assigneeID=" & assigneeID & "' class='btnUpload'>↑ Upload File</a>"
+                Return "<a href='upload.aspx?AssigneeID=" & assigneeID & "' class='btnUpload'>↑ Upload File</a>"
             Case "link"
                 Return String.Format("<button class='btnLink' onclick=""window.open('{0}','_blank');return false;"">🔗 Open Link</button>",
-                                 Server.HtmlEncode(taskLink))
+                             Server.HtmlEncode(taskLink))
             Case "edit"
-                Return "<a href='EditPage.aspx?assigneeID=" & assigneeID & "' class='btnEdit'>✎ Edit Document</a>"
+                If docID <> "" Then
+                    Return "<a href='EditPage.aspx?DocID=" & docID & "&AssigneeID=" & assigneeID & "' class='btnEdit'>✎ Edit Document</a>"
+                Else
+                    Return "<span style='font-size:12px;color:#e65100;padding:7px;'>No document assigned</span>"
+                End If
             Case Else
                 Return ""
         End Select

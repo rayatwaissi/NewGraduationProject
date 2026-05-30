@@ -1,6 +1,7 @@
 ﻿Imports System.Data.SqlClient
 Imports System.Configuration
-
+Imports System.Net.Mail
+Imports System.Net
 Public Class Dashboard
     Inherits System.Web.UI.Page
 
@@ -286,7 +287,6 @@ Public Class Dashboard
 
         Using cn As New SqlConnection(connStr)
             cn.Open()
-            ' جيبي كل التاسكات اللي عليها Reminder ومستحقة اليوم
             Dim cmd As New SqlCommand("
             SELECT ta.TaskID, ta.UserID AS AssigneeID, dt.RequestedDocName,
                    dt.Deadline, dt.ReminderEvery, dt.ReminderUnit,
@@ -296,16 +296,13 @@ Public Class Dashboard
             WHERE ta.UserID = @uid
               AND ta.Status = 'Pending'
               AND dt.ReminderEvery IS NOT NULL
-              AND (
-                  -- ما في إشعار Reminder اتبعث اليوم لهاد التاسك
-                  NOT EXISTS (
-                      SELECT 1 FROM Notifications n
-                      WHERE n.AssigneeID = ta.UserID
-                        AND n.UserID = dt.CreatedBy
-                        AND n.[Type] = 'Reminder'
-                        AND CAST(n.CreatedAt AS DATE) = CAST(GETDATE() AS DATE)
-                        AND n.Message LIKE '%' + dt.RequestedDocName + '%'
-                  )
+              AND NOT EXISTS (
+                  SELECT 1 FROM Notifications n
+                  WHERE n.AssigneeID = ta.UserID
+                    AND n.UserID = dt.CreatedBy
+                    AND n.[Type] = 'Reminder'
+                    AND CAST(n.CreatedAt AS DATE) = CAST(GETDATE() AS DATE)
+                    AND n.Message LIKE '%' + dt.RequestedDocName + '%'
               )
               AND (
                   CASE dt.ReminderUnit
@@ -320,7 +317,6 @@ Public Class Dashboard
             dt.Load(cmd.ExecuteReader())
 
             For Each row As DataRow In dt.Rows
-                Dim taskID = CInt(row("TaskID"))
                 Dim taskName = row("RequestedDocName").ToString()
                 Dim deadline = CDate(row("Deadline"))
                 Dim createdBy = CInt(row("CreatedBy"))
@@ -328,13 +324,66 @@ Public Class Dashboard
 
                 ' حفظ الإشعار في DB
                 Dim cmdN As New SqlCommand(
-                    "INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt)
+                "INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt)
                  VALUES (@uid, @aid, @msg, 'Reminder', 0, GETDATE())", cn)
                 cmdN.Parameters.AddWithValue("@uid", createdBy)
                 cmdN.Parameters.AddWithValue("@aid", userID)
                 cmdN.Parameters.AddWithValue("@msg", msg)
                 cmdN.ExecuteNonQuery()
+
+                ' إرسال إيميل
+                SendReminderEmail(userID, taskName, deadline)
             Next
         End Using
     End Sub
+
+    Private Sub SendReminderEmail(userID As Integer, taskName As String, deadline As Date)
+        Try
+            Dim email As String = ""
+            Dim fullName As String = ""
+
+            Dim connStr = ConfigurationManager.ConnectionStrings("DocHubDB").ConnectionString
+            Using cn2 As New SqlConnection(connStr)
+                Dim cmd As New SqlCommand(
+                    "SELECT Email, FullName FROM Users WHERE UserID = @uid", cn2)
+                cmd.Parameters.AddWithValue("@uid", userID)
+                cn2.Open()
+                Using reader = cmd.ExecuteReader()
+                    If reader.Read() Then
+                        email = reader("Email").ToString()
+                        fullName = reader("FullName").ToString()
+                    End If
+                End Using
+            End Using
+
+            If email = "" Then Return
+
+            Dim mail As New MailMessage()
+            mail.From = New MailAddress("rayatwaissi12@gmail.com", "DocHub")
+            mail.To.Add(email)
+            mail.Subject = $"Reminder: Task ""{taskName}"" is still pending"
+            mail.IsBodyHtml = True
+            mail.Body = $"
+            <div style='font-family:sans-serif;padding:20px;'>
+                <h3 style='color:#0a2241;'>Hello {fullName},</h3>
+                <p>This is a reminder that the following task is still pending:</p>
+                <table style='border-collapse:collapse;width:100%;'>
+                    <tr><td style='padding:8px;font-weight:bold;'>Task:</td>
+                        <td style='padding:8px;'>{taskName}</td></tr>
+                    <tr style='background:#f5f5f5;'><td style='padding:8px;font-weight:bold;'>Deadline:</td>
+                        <td style='padding:8px;'>{deadline:dd/MM/yyyy}</td></tr>
+                </table>
+                <p style='color:#888;margin-top:20px;'>DocHub System</p>
+            </div>"
+
+            Dim smtp As New SmtpClient("smtp.gmail.com", 587)
+            smtp.EnableSsl = True
+            smtp.Credentials = New NetworkCredential("rayatwaissi12@gmail.com", "clzz mzpt qhay ubvy")
+            smtp.Send(mail)
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Reminder Email Error: " & ex.Message)
+        End Try
+    End Sub
+
 End Class

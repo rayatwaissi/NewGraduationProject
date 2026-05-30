@@ -73,6 +73,7 @@
        .pendingGrid {
     display: grid;
     grid-template-columns: 1fr;
+    max-height: 340px; overflow-y: auto;
 }
 
 .pendingGrid .taskItem {
@@ -207,11 +208,13 @@ text-decoration :none;
      
 
         .completedTable {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+     font-size: 13px;
+}
 
+      
         .completedTable th {
             text-align: left;
             padding: 10px 16px;
@@ -309,8 +312,7 @@ text-decoration :none;
                             <%# Eval("Instruction") %>
                         </div>
                        <div class="taskBtns">
- <%# GetActionButton(Eval("TaskType").ToString(), Eval("TaskLink").ToString(), Eval("AssigneeID").ToString()) %>
-
+<%# GetActionButton(Eval("TaskType").ToString(), Eval("TaskLink").ToString(), Eval("AssigneeID").ToString(), Eval("DocID").ToString()) %>
     <asp:LinkButton
         runat="server"
         CssClass="btnMark"
@@ -334,30 +336,34 @@ text-decoration :none;
             ✅ Completed Tasks (<asp:Label ID="lblCompletedHeader" runat="server" Text="0"></asp:Label>)
         </div>
 
-        <asp:Panel ID="pnlCompletedTable" runat="server">
-            <table class="completedTable">
-                <thead>
-                    <tr>
-                        <th>DOCUMENT</th>
-                        <th>REQUESTED BY</th>
-                        <th>DEADLINE</th>
-                        <th>COMPLETED</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <asp:Repeater ID="rptCompleted" runat="server">
-                        <ItemTemplate>
-                            <tr>
-                                <td><%# Eval("TaskName") %></td>
-                                <td><%# Eval("RequestedBy") %></td>
-                                <td><%# Eval("Deadline") %></td>
-                                <td><span class="badgeDone">✓ <%# Eval("CompletedDate") %></span></td>
-                            </tr>
-                        </ItemTemplate>
-                    </asp:Repeater>
-                </tbody>
-            </table>
-        </asp:Panel>
+       <asp:Panel ID="pnlCompletedTable" runat="server">
+    <table class="completedTable">
+        <thead>
+            <tr>
+                <th>DOCUMENT</th>
+                <th>REQUESTED BY</th>
+                <th>DEADLINE</th>
+                <th>COMPLETED</th>
+            </tr>
+        </thead>
+    </table>
+    <div style="max-height: 250px; overflow-y: auto;">
+        <table class="completedTable">
+            <tbody>
+                <asp:Repeater ID="rptCompleted" runat="server">
+                    <ItemTemplate>
+                        <tr>
+                            <td><%# Eval("TaskName") %></td>
+                            <td><%# Eval("RequestedBy") %></td>
+                            <td><%# Eval("Deadline") %></td>
+                            <td><span class="badgeDone">✓ <%# Eval("CompletedDate") %></span></td>
+                        </tr>
+                    </ItemTemplate>
+                </asp:Repeater>
+            </tbody>
+        </table>
+    </div>
+</asp:Panel>
 
         <asp:Panel ID="pnlNoCompleted" runat="server" Visible="false">
             <div class="emptyState">No completed tasks yet.</div>
