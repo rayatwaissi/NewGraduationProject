@@ -246,7 +246,7 @@ tbody td { padding:13px 18px; color:var(--gray-700); vertical-align:middle; }
                         <th>Department</th>
                         <th>Programs</th>
                         <th>Documents</th>
-                        <th>Active Tasks</th>
+                        <th>Tasks</th>
                         <th>Liaison Officer</th>
                     </tr>
                 </thead>
@@ -279,7 +279,7 @@ tbody td { padding:13px 18px; color:var(--gray-700); vertical-align:middle; }
         <div class="card" style="margin-bottom:0;">
             <div class="card-header">
                 <span class="card-title">Recent Documents</span>
-                <button class="btn-outline">View All</button>
+                <asp:HyperLink ID="lnkViewAll" runat="server" NavigateUrl="~/DocLibrary.aspx" CssClass="btn-outline">View All</asp:HyperLink>
             </div>
             <div class="table-wrap">
                 <table>

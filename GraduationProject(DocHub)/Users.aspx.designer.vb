@@ -23,6 +23,15 @@ Partial Public Class WebForm1
     Protected WithEvents btnShowAddUser As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''hfEditUserID control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents hfEditUserID As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
     '''pnlAddUser control.
     '''</summary>
     '''<remarks>
@@ -30,6 +39,15 @@ Partial Public Class WebForm1
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents pnlAddUser As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>
+    '''lblPanelTitle control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents lblPanelTitle As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''txtFullName control.
@@ -120,6 +138,15 @@ Partial Public Class WebForm1
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents ddlFilterDepartment As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''btnSearch control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents btnSearch As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''lblUsersCount control.

@@ -1,8 +1,8 @@
 ﻿<%@ Page Title="" Language="vb" AutoEventWireup="false"
     MasterPageFile="~/CommonBar.Master"
     CodeBehind="Users.aspx.vb"
-    Inherits="GraduationProject_DocHub_.WebForm1" %>
-
+    Inherits="GraduationProject_DocHub_.WebForm1"
+    EnableEventValidation="false" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="HeadContent" runat="server">
 
     <style>
@@ -263,6 +263,8 @@
             <div class="content-area">
 
                 <!-- ADD USER PANEL -->
+                <asp:HiddenField ID="hfEditUserID" runat="server" Value="" />
+
 
                 <asp:Panel
                     ID="pnlAddUser"
@@ -271,7 +273,7 @@
                     Visible="false">
 
                     <div class="card-header">
-                        <h3>➕ Add New User</h3>
+<h3><asp:Label ID="lblPanelTitle" runat="server" Text="➕ Add New User"></asp:Label></h3>
                     </div>
 
                     <div class="card-body">
@@ -367,11 +369,12 @@
                         <!-- BUTTON -->
 
                             <div class="form-actions">
-                                 <asp:Button
-                                     ID="btnCancelAdd"
-                                     runat="server"
-                                     Text="Cancel"
-                                     CssClass="btn btn-outline" />
+<asp:Button
+    ID="btnCancelAdd"
+    runat="server"
+    Text="Cancel"
+    CssClass="btn btn-outline"
+    OnClick="btnCancelAdd_Click" />
 
                                  <asp:Button
                                      ID="btnAddUser"
@@ -414,6 +417,11 @@
                         <asp:ListItem Text="All Department" Value=""></asp:ListItem>
                     </asp:DropDownList>
 
+
+                        <asp:Button ID="btnSearch" runat="server" Text="🔍 Search"
+        CssClass="btn btn-primary btn-sm"
+        OnClick="btnSearch_Click" />
+
                 </div>
 
                 <!-- USERS TABLE -->
@@ -450,8 +458,7 @@
 
                             <tbody>
 
-                                <asp:Repeater ID="rptUsers" runat="server">
-
+<asp:Repeater ID="rptUsers" runat="server" OnItemCommand="rptUsers_ItemCommand">
                                     <ItemTemplate>
 
                                         <tr>
@@ -513,16 +520,15 @@
                                                         runat="server"
                                                         Text="✏️ Edit"
                                                         CssClass="btn btn-outline btn-sm"
-                                                        CommandArgument='<%# Eval("UserID") %>' />
+                                                            CommandName="EditUser"
 
-                                                    <asp:Button
-                                                        ID="btnDeactivate"
-                                                        runat="server"
-                                                        Text="Deactivate"
-                                                        CssClass="btn btn-danger btn-sm"
                                                         CommandArgument='<%# Eval("UserID") %>' />
-
-                                                </div>
+<asp:Button ID="btnDeactivate" runat="server"
+    Text='<%# If(Eval("Status").ToString() = "Active", "Deactivate", "Activate") %>'
+    CssClass='<%# If(Eval("Status").ToString() = "Active", "btn btn-danger btn-sm", "btn btn-primary btn-sm") %>'
+    CommandName='<%# If(Eval("Status").ToString() = "Active", "DeactivateUser", "ActivateUser") %>'
+    CommandArgument='<%# Eval("UserID") %>'
+    OnClientClick='<%# If(Eval("Status").ToString() = "Active", "return confirm(""Are you sure you want to deactivate this user?"");", "return confirm(""Are you sure you want to activate this user?"");") %>' />                                                </div>
 
                                             </td>
 

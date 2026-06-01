@@ -1,10 +1,10 @@
 ﻿Imports System.Data
 Imports System.Data.SqlClient
+Imports System.Net
+Imports System.Net.Mail
 Imports System.Web.UI.WebControls
 Imports Newtonsoft.Json
 
-Imports System.Net.Mail
-Imports System.Net
 
 Public Class NewTask
     Inherits System.Web.UI.Page
@@ -321,8 +321,7 @@ Public Class NewTask
                               SELECT 1 FROM Document_Access da
                               WHERE da.DocumentID = d.DocumentID
                                 AND da.UserID = @uid
-
-                                AND da.AccessLevel = 'Full Access'
+                                AND da.AccessLevel = 'Full'
                           ))
                    ORDER BY d.DocumentName"
 
@@ -402,34 +401,43 @@ Public Class NewTask
     '  SAVE TASK  (btnSend Click)
     ' =========================================================================
 
+    'tasnim
     Protected Sub btnSend_Click(sender As Object, e As EventArgs) Handles btnSend.Click
+
+        ' Read hidden fields from raw form to avoid UpdatePanel reset
+        If String.IsNullOrEmpty(hfSelectedDepts.Value) Then
+            hfSelectedDepts.Value = Request.Form(hfSelectedDepts.UniqueID)
+        End If
+        If String.IsNullOrEmpty(hfSelectedPrograms.Value) Then
+            hfSelectedPrograms.Value = Request.Form(hfSelectedPrograms.UniqueID)
+        End If
 
         ' ── التحقق من الحقول الأساسية ────────────────────────────────────────
         If txtName.Text.Trim() = "" OrElse
-       CategoryList.SelectedValue = "" OrElse
-       ddlCategoryOfTask.SelectedValue = "" OrElse
-       txtDate.Text = "" OrElse
-       txtEvery.Text = "" OrElse
-       ddlReminderPeriod.SelectedValue = "" OrElse
-       txtInstruction.Text.Trim() = "" Then
+   CategoryList.SelectedValue = "" OrElse
+   ddlCategoryOfTask.SelectedValue = "" OrElse
+   txtDate.Text = "" OrElse
+   txtEvery.Text = "" OrElse
+   ddlReminderPeriod.SelectedValue = "" OrElse
+   txtInstruction.Text.Trim() = "" Then
             ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-            "Swal.fire({icon:'warning',title:'Missing Fields',text:'Please fill in all required fields.'});", True)
+        "Swal.fire({icon:'warning',title:'Missing Fields',text:'Please fill in all required fields.'});", True)
             Return
         End If
 
         Dim categoryID As Integer
         Dim reminderEvery As Integer
         If Not Integer.TryParse(CategoryList.SelectedValue, categoryID) OrElse
-       Not Integer.TryParse(txtEvery.Text, reminderEvery) Then
+   Not Integer.TryParse(txtEvery.Text, reminderEvery) Then
             ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-            "Swal.fire({icon:'warning',title:'Invalid Input',text:'Please enter valid numeric values.'});", True)
+        "Swal.fire({icon:'warning',title:'Invalid Input',text:'Please enter valid numeric values.'});", True)
             Return
         End If
 
         Dim deadline As Date
         If Not Date.TryParse(txtDate.Text, deadline) Then
             ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-            "Swal.fire({icon:'warning',title:'Invalid Date',text:'Please enter a valid deadline date.'});", True)
+        "Swal.fire({icon:'warning',title:'Invalid Date',text:'Please enter a valid deadline date.'});", True)
             Return
         End If
 
@@ -437,24 +445,22 @@ Public Class NewTask
         If Not IsUpperManagement() Then
             If hfSelectedDepts.Value = "" Then
                 ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-        "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one department.'});", True)
+    "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one department.'});", True)
                 Return
             End If
-
             If hfSelectedPrograms.Value = "" Then
                 ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-        "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one program.'});", True)
+    "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one program.'});", True)
                 Return
             End If
         Else
             If hfSelectedPrograms.Value = "" Then
                 ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-        "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one program.'});", True)
+    "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one program.'});", True)
                 Return
             End If
         End If
-        ' ── تعريف المتغير
-        ' ── تعريف المتغيرات ───────────────────────────────────────────────────
+
         Dim taskName = txtName.Text.Trim()
         Dim taskCat = ddlCategoryOfTask.SelectedValue
         Dim reminderUnit = ddlReminderPeriod.SelectedValue
@@ -467,29 +473,52 @@ Public Class NewTask
         End If
 
         Dim programIDs = hfSelectedPrograms.Value _
-                        .Split(","c) _
-                        .Select(Function(x) x.Trim()) _
-                        .Where(Function(x) Integer.TryParse(x, Nothing)) _
-                        .Select(Function(x) CInt(x)) _
-                        .ToList()
+                    .Split(","c) _
+                    .Select(Function(x) x.Trim()) _
+                    .Where(Function(x) Integer.TryParse(x, Nothing)) _
+                    .Select(Function(x) CInt(x)) _
+                    .ToList()
 
         ' ── التحقق من الأشخاص ────────────────────────────────────────────────
         Dim removedIDs = hfRemovedPersons.Value _
-    .Split(","c) _
-    .Where(Function(x) x.Trim() <> "") _
-    .Select(Function(x) x.Trim()) _
-    .ToList()
+        .Split(","c) _
+        .Where(Function(x) x.Trim() <> "") _
+        .Select(Function(x) x.Trim()) _
+        .ToList()
 
+        ' tasnim - Read liaison list from database using selected depts
         Dim liaisonAccess As New List(Of AccessItem)()
-        For Each item As RepeaterItem In repLiaison.Items
-            Dim hfID = CType(item.FindControl("hfLiaisonID"), HiddenField)
-            If hfID IsNot Nothing AndAlso Not removedIDs.Contains(hfID.Value) Then
-                liaisonAccess.Add(New AccessItem() With {
-            .PersonID = CInt(hfID.Value),
-            .AccessLevel = "View"
-        })
+        Dim deptVal As String = hfSelectedDepts.Value
+        If Not String.IsNullOrEmpty(deptVal) Then
+            Dim safeIDs = deptVal.Split(","c).Where(Function(x) IsNumeric(x.Trim())).Select(Function(x) x.Trim()).ToList()
+            If safeIDs.Count > 0 Then
+                Dim inClause = String.Join(",", safeIDs)
+                Dim sqlLiaison As String = ""
+                Select Case CurrentRoleID
+                    Case ROLE_DEAN, ROLE_VICE_DEAN, ROLE_VICE_DEAN_QUALITY, ROLE_QUALITY_OFFICE
+                        sqlLiaison = "SELECT UserID FROM Users WHERE DeptID IN (" & inClause & ")"
+                    Case ROLE_LIAISON
+                        sqlLiaison = "SELECT UserID FROM Users WHERE UserID <> " & CurrentUserID &
+                                 " AND ((RoleID = " & ROLE_LIAISON & " AND DeptID IN (" & inClause & "))" &
+                                 " OR (RoleID IN (" & ROLE_STAFF & "," & ROLE_DEPT_HEAD & ") AND DeptID = " & CurrentDeptID & "))"
+                    Case ROLE_DEPT_HEAD
+                        sqlLiaison = "SELECT UserID FROM Users WHERE RoleID = " & ROLE_STAFF & " AND DeptID = " & CurrentDeptID
+                End Select
+                If sqlLiaison <> "" Then
+                    Using cn2 As New SqlConnection(CS)
+                        cn2.Open()
+                        Dim cmdL As New SqlCommand(sqlLiaison, cn2)
+                        Dim rdr = cmdL.ExecuteReader()
+                        While rdr.Read()
+                            Dim pid As String = rdr("UserID").ToString()
+                            If Not removedIDs.Contains(pid) Then
+                                liaisonAccess.Add(New AccessItem() With {.PersonID = CInt(pid), .AccessLevel = "View"})
+                            End If
+                        End While
+                    End Using
+                End If
             End If
-        Next
+        End If
 
         Dim manualAccess As New List(Of AccessItem)()
         If hfAccessListJSON.Value <> "" Then
@@ -502,31 +531,27 @@ Public Class NewTask
 
         If liaisonAccess.Count = 0 AndAlso manualAccess.Count = 0 Then
             ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-            "Swal.fire({icon:'warning',title:'Missing Assignment',text:'Please assign at least one person to this task.'});", True)
+        "Swal.fire({icon:'warning',title:'Missing Assignment',text:'Please assign at least one person to this task.'});", True)
             Return
         End If
 
-
-        ' التحقق من اختيار دوكيمنت لو كانت edit
         If taskCat = "edit" AndAlso hfSelectedDocID.Value = "" Then
             ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-        "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select a document to edit.'});", True)
-            ScriptManager.RegisterStartupScript(Me, GetType(Page), "showDoc",
-        "document.getElementById('divTargetDoc').style.display='block';", True)
+    "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select a document to edit.'});", True)
             Return
         End If
+
         ' ── Save to DB ────────────────────────────────────────────────────────
         Using cn As New SqlConnection(CS)
             cn.Open()
             Dim tx = cn.BeginTransaction()
-
             Try
                 Dim cmdTask As New SqlCommand(
-                "INSERT INTO Document_Tasks
-                    (RequestedDocName, Instructions, Deadline, ReminderEvery, ReminderUnit,
-                     MicrosoftFormLink, CreatedBy, CreatedAt, CategoryID)
-                 OUTPUT INSERTED.TaskID
-                 VALUES (@name,@inst,@dl,@rev,@ru,@link,@by,GETDATE(),@cat)", cn, tx)
+            "INSERT INTO Document_Tasks
+                (RequestedDocName, Instructions, Deadline, ReminderEvery, ReminderUnit,
+                 MicrosoftFormLink, CreatedBy, CreatedAt, CategoryID)
+             OUTPUT INSERTED.TaskID
+             VALUES (@name,@inst,@dl,@rev,@ru,@link,@by,GETDATE(),@cat)", cn, tx)
 
                 cmdTask.Parameters.AddWithValue("@name", taskName)
                 cmdTask.Parameters.AddWithValue("@inst", instructions)
@@ -541,7 +566,7 @@ Public Class NewTask
 
                 For Each pid In programIDs
                     Dim cmdProg As New SqlCommand(
-                    "INSERT INTO Task_Programs (TaskID, ProgramID) VALUES (@t,@p)", cn, tx)
+                "INSERT INTO Task_Programs (TaskID, ProgramID) VALUES (@t,@p)", cn, tx)
                     cmdProg.Parameters.AddWithValue("@t", newTaskID)
                     cmdProg.Parameters.AddWithValue("@p", pid)
                     cmdProg.ExecuteNonQuery()
@@ -549,57 +574,55 @@ Public Class NewTask
 
                 Dim allAssignees As New List(Of AccessItem)()
                 If liaisonAccess IsNot Nothing Then allAssignees.AddRange(liaisonAccess)
-                If manualAccess IsNot Nothing Then allAssignees.AddRange(manualAccess)
+                If manualAccess IsNot Nothing Then
+                    For Each m In manualAccess
+                        If Not allAssignees.Any(Function(x) x.PersonID = m.PersonID) Then
+                            allAssignees.Add(m)
+                        End If
+                    Next
+                End If
 
                 For Each a In allAssignees
-                    Dim canRead As Boolean = True
-                    Dim canDownload As Boolean = False
-                    Dim canEdit As Boolean = False
-                    Dim canDelete As Boolean = False
-                    Dim canUpload As Boolean = False
-
-                    Select Case taskCat
-                        Case "upload"
-                            canUpload = True
-                        Case "edit"
-                            canEdit = True
-                    End Select
-
+                    Dim canUpload As Boolean = (taskCat = "upload")
+                    Dim canEdit As Boolean = (taskCat = "edit")
+                    'tasnim
                     Dim cmdA As New SqlCommand(
                  "INSERT INTO Task_Assignees
-                      (TaskID, UserID, CanRead, CanUpload, CanEdit, CanDownload, CanDelete,
+                      (TaskID, UserID, CanRead, CanUpload, CanEdit, WasDeleted,
                          Status, TargetDocumentID)
                     VALUES
-                     (@tid,@uid,@cr,@cu,@ce,@cd,@cdel,'Pending',@tdoc)", cn, tx)
+                     (@tid,@uid,1,@cu,@ce,0,'Pending',@tdoc)", cn, tx)
 
                     cmdA.Parameters.AddWithValue("@tid", newTaskID)
                     cmdA.Parameters.AddWithValue("@uid", a.PersonID)
-                    cmdA.Parameters.AddWithValue("@cr", canRead)
                     cmdA.Parameters.AddWithValue("@cu", canUpload)
                     cmdA.Parameters.AddWithValue("@ce", canEdit)
-                    cmdA.Parameters.AddWithValue("@cd", canDownload)
-                    cmdA.Parameters.AddWithValue("@cdel", canDelete)
                     cmdA.Parameters.AddWithValue("@tdoc", If(targetDocID.HasValue, CObj(targetDocID.Value), DBNull.Value))
                     cmdA.ExecuteNonQuery()
 
-                    ' ── حفظ الإشعار في DB ──
+                    ' Save notification
                     Dim notifMsg = $"You have been assigned a new task: ""{taskName}"". Deadline: {deadline:dd/MM/yyyy}"
-                    SaveNotification(cn, tx, a.PersonID, newTaskID, notifMsg)
+                    Dim cmdNotif As New SqlCommand(
+                        "INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt)
+                    VALUES (@uid, @aid, @msg, 'NewTask', 0, GETDATE())", cn, tx)
+                    cmdNotif.Parameters.AddWithValue("@uid", CurrentUserID)
+                    cmdNotif.Parameters.AddWithValue("@aid", a.PersonID)
+                    cmdNotif.Parameters.AddWithValue("@msg", notifMsg)
+                    cmdNotif.ExecuteNonQuery()
 
-                    ' ── إرسال إيميل ──
+                    ' Send email
                     SendEmailNotification(a.PersonID, taskName, deadline, instructions)
-
                 Next
 
                 tx.Commit()
 
                 ScriptManager.RegisterStartupScript(Me, GetType(Page), "swal",
-                "Swal.fire({icon:'success',title:'Task Created',text:'The task has been sent successfully.',confirmButtonText:'OK'}).then(()=>{ window.location='Dashboard.aspx'; });", True)
+            "Swal.fire({icon:'success',title:'Task Created',text:'The task has been sent successfully.',confirmButtonText:'OK'}).then(()=>{ window.location='Dashboard.aspx'; });", True)
 
             Catch ex As Exception
                 tx.Rollback()
                 ScriptManager.RegisterStartupScript(Me, GetType(Page), "err",
-                $"Swal.fire({{icon:'error',title:'Error',text:'{ex.Message.Replace("'", "\'")}'}});", True)
+            $"Swal.fire({{icon:'error',title:'Error',text:'{ex.Message.Replace("'", "\'")}'}});", True)
             End Try
         End Using
 
@@ -609,7 +632,7 @@ Public Class NewTask
     ' =========================================================================
 
     Protected Sub btnCancel_Click(sender As Object, e As EventArgs) Handles btnCancel.Click
-        Response.Redirect("TaskList.aspx")
+        Response.Redirect("Dashboard.aspx")
     End Sub
 
     ' =========================================================================
@@ -645,26 +668,12 @@ Public Class NewTask
         Public Property AccessLevel As String
     End Class
 
-
-    Private Sub SaveNotification(cn As SqlConnection, tx As SqlClient.SqlTransaction,
-                              assigneeUserID As Integer, taskID As Integer, message As String)
-        Dim cmd As New SqlCommand(
-            "INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt)
-         VALUES (@uid, @aid, @msg, 'NewTask', 0, GETDATE())", cn, tx)
-        cmd.Parameters.AddWithValue("@uid", CurrentUserID)      ' اللي عمل التاسك
-        cmd.Parameters.AddWithValue("@aid", assigneeUserID)     ' اللي عليه التاسك
-        cmd.Parameters.AddWithValue("@msg", message)
-        cmd.ExecuteNonQuery()
-    End Sub
-
-
     Private Sub SendEmailNotification(assigneeUserID As Integer, taskName As String,
                                    deadline As Date, instructions As String)
         Try
             Dim email As String = ""
             Dim fullName As String = ""
 
-            ' ← connection منفصل بدون tx
             Using cn2 As New SqlConnection(CS)
                 Dim cmd As New SqlCommand(
                 "SELECT Email, FullName FROM Users WHERE UserID = @uid", cn2)
@@ -686,19 +695,19 @@ Public Class NewTask
             mail.Subject = $"New Task Assigned: {taskName}"
             mail.IsBodyHtml = True
             mail.Body = $"
-            <div style='font-family:sans-serif;padding:20px;'>
-                <h3 style='color:#0a2241;'>Hello {fullName},</h3>
-                <p>You have been assigned a new task:</p>
-                <table style='border-collapse:collapse;width:100%;'>
-                    <tr><td style='padding:8px;font-weight:bold;'>Task:</td>
-                        <td style='padding:8px;'>{taskName}</td></tr>
-                    <tr style='background:#f5f5f5;'><td style='padding:8px;font-weight:bold;'>Deadline:</td>
-                        <td style='padding:8px;'>{deadline:dd/MM/yyyy}</td></tr>
-                    <tr><td style='padding:8px;font-weight:bold;'>Instructions:</td>
-                        <td style='padding:8px;'>{instructions}</td></tr>
-                </table>
-                <p style='color:#888;margin-top:20px;'>DocHub System</p>
-            </div>"
+        <div style='font-family:sans-serif;padding:20px;'>
+            <h3 style='color:#0a2241;'>Hello {fullName},</h3>
+            <p>You have been assigned a new task:</p>
+            <table style='border-collapse:collapse;width:100%;'>
+                <tr><td style='padding:8px;font-weight:bold;'>Task:</td>
+                    <td style='padding:8px;'>{taskName}</td></tr>
+                <tr style='background:#f5f5f5;'><td style='padding:8px;font-weight:bold;'>Deadline:</td>
+                    <td style='padding:8px;'>{deadline:dd/MM/yyyy}</td></tr>
+                <tr><td style='padding:8px;font-weight:bold;'>Instructions:</td>
+                    <td style='padding:8px;'>{instructions}</td></tr>
+            </table>
+            <p style='color:#888;margin-top:20px;'>DocHub System</p>
+        </div>"
 
             Dim smtp As New SmtpClient("smtp.gmail.com", 587)
             smtp.EnableSsl = True
@@ -706,10 +715,9 @@ Public Class NewTask
             smtp.Send(mail)
 
         Catch ex As Exception
+            ' لو الإيميل فشل ما نوقف العملية كلها
             ScriptManager.RegisterStartupScript(Me, GetType(Page), "emailErr",
-        $"console.log('Email Error: {ex.Message.Replace("'", "")}');", True)
+            $"console.log('Email Error: {ex.Message.Replace("'", "")}');", True)
         End Try
     End Sub
-
-
 End Class

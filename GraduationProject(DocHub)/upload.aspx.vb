@@ -22,9 +22,6 @@ Public Class upload
     ' ============================================================
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
 
-        ' ======================================================
-        ' 1. تسجيل الدخول
-        ' ======================================================
         If Session("UserID") Is Nothing Then
             Response.Redirect("Login.aspx")
         End If
@@ -33,16 +30,10 @@ Public Class upload
         CurrentDeptID = If(Session("DeptID") IsNot Nothing AndAlso Session("DeptID").ToString() <> "", CInt(Session("DeptID")), 0)
         Dim roleID As Integer = CInt(Session("RoleID"))
         Dim userID As Integer = CInt(Session("UserID"))
-        ' في Page_Load بعد التحقق من الصلاحيات
-
 
         btnAddPerson.Visible = (CurrentRoleID <> ROLE_STAFF)
         pnlAccessSection.Visible = (CurrentRoleID <> ROLE_STAFF)
-        ' أو بالـ CSS
 
-        ' ======================================================
-        ' 2. صلاحيات الرفع
-        ' ======================================================
         If roleID = ROLE_STAFF Then
             Dim sql As String = "
     SELECT COUNT(*) 
@@ -52,8 +43,8 @@ Public Class upload
     AND Status = 'Pending'"
 
             Dim params As New Dictionary(Of String, Object) From {
-        {"@UserID", userID}
-    }
+            {"@UserID", userID}
+        }
 
             Dim count As Integer = CInt(DB.ExecuteScalar(sql, params))
 
@@ -62,9 +53,6 @@ Public Class upload
             End If
         End If
 
-        ' ======================================================
-        ' 3. أول تحميل فقط
-        ' ======================================================
         If Not IsPostBack Then
             LoadCategories()
             LoadAcademicYears()
@@ -72,24 +60,16 @@ Public Class upload
             LoadPersonList("")
         End If
 
-        ' ======================================================
-        ' 4. بعد أي PostBack (الأهم)
-        ' ======================================================
-
         If IsPostBack Then
-            If ScriptManager1.IsInAsyncPostBack AndAlso
-       ScriptManager1.AsyncPostBackSourceElementID = upLiaison.ClientID Then
-                ' upLiaison_Load بيتكفل
-            Else
-                ' full postback — أعيدي بناء repLiaison من JSON بس
+            If Not ScriptManager1.IsInAsyncPostBack Then
                 Dim liaisonJson As String = hfLiaisonAccessJSON.Value
                 If Not String.IsNullOrEmpty(liaisonJson) AndAlso liaisonJson <> "[]" Then
                     Try
                         Dim liaisonItems = Newtonsoft.Json.Linq.JArray.Parse(liaisonJson)
                         Dim removedIDs = If(hfRemovedPersons.Value, "").Split(","c) _
-                    .Where(Function(x) x.Trim() <> "") _
-                    .Select(Function(x) x.Trim()) _
-                    .ToList()
+                        .Where(Function(x) x.Trim() <> "") _
+                        .Select(Function(x) x.Trim()) _
+                        .ToList()
                         Dim dt As New DataTable()
                         dt.Columns.Add("UserID")
                         dt.Columns.Add("LiaisonName")
@@ -121,11 +101,10 @@ Public Class upload
                 End If
             End If
             ScriptManager.RegisterStartupScript(Me, Me.GetType(),
-        "restorePrograms", "setTimeout(pageLoad, 50);", True)
+            "restorePrograms", "setTimeout(pageLoad, 50);", True)
         End If
 
     End Sub
-
 
 
 
@@ -185,12 +164,10 @@ Public Class upload
 
             Case ROLE_DEAN, ROLE_VICE_DEAN, ROLE_VICE_DEAN_QUALITY, ROLE_QUALITY_OFFICE
                 sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName,
-
                           r.RoleName AS PersonRole, d.DeptName
                    FROM Users u
                    LEFT JOIN Roles r ON u.RoleID = r.RoleID
                     LEFT JOIN Departments d ON u.DeptID = d.DeptID
-
                    WHERE (u.FullName LIKE @Search OR r.RoleName LIKE @Search)
                      AND u.UserID <> @UID
                    ORDER BY u.FullName"
@@ -199,12 +176,10 @@ Public Class upload
 
             Case ROLE_LIAISON
                 sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName,
-
                           r.RoleName AS PersonRole, d.DeptName
                    FROM Users u
                    LEFT JOIN Roles r ON u.RoleID = r.RoleID
                     LEFT JOIN Departments d ON u.DeptID = d.DeptID
-
                    WHERE (u.FullName LIKE @Search OR r.RoleName LIKE @Search)
                      AND u.UserID <> @UID
                      AND (u.RoleID = " & ROLE_LIAISON & "
@@ -215,12 +190,10 @@ Public Class upload
 
             Case ROLE_DEPT_HEAD
                 sql = "SELECT u.UserID AS PersonID, u.FullName AS PersonName,
-
                           r.RoleName AS PersonRole, d.DeptName
                    FROM Users u
                    LEFT JOIN Roles r ON u.RoleID = r.RoleID
                     LEFT JOIN Departments d ON u.DeptID = d.DeptID
-
                    WHERE (u.FullName LIKE @Search OR r.RoleName LIKE @Search)
                      AND u.UserID <> @UID
                      AND u.RoleID = " & ROLE_STAFF & "
@@ -345,14 +318,13 @@ Public Class upload
 
         ' 1. تحقق من الحقول
         If Not fuDocument.HasFile OrElse
-   txtDocName.Text.Trim() = "" OrElse
-   ddlCategory.SelectedValue = "0" Then
+       txtDocName.Text.Trim() = "" OrElse
+       ddlCategory.SelectedValue = "0" Then
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "err",
         "Swal.fire({icon:'warning',title:'Missing Fields',text:'Please fill in all required fields.',confirmButtonText:'OK'});", True)
             Return
         End If
 
-        ' تحقق من نوع الملف
         Dim allowedExtensions() As String = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".jpg", ".jpeg", ".png", ".tiff", ".bmp"}
         Dim fileExt As String = Path.GetExtension(fuDocument.FileName).ToLower()
 
@@ -361,24 +333,21 @@ Public Class upload
         "Swal.fire({icon:'warning',title:'Invalid File',text:'Only PDF, Word, and Excel files are allowed.',confirmButtonText:'OK'});", True)
             Return
         End If
-        ' 2. القسم
+
         If hfSelectedDepts.Value.Trim() = "" Then
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "err",
-            "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one department.',confirmButtonText:'OK'});", True)
+        "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one department.',confirmButtonText:'OK'});", True)
             Return
         End If
 
-        ' 3. البرنامج
         If hfSelectedPrograms.Value.Trim() = "" Then
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "err",
-            "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one program.',confirmButtonText:'OK'});", True)
+        "Swal.fire({icon:'warning',title:'Missing Selection',text:'Please select at least one program.',confirmButtonText:'OK'});", True)
             Return
         End If
 
-        ' 2. احفظ الملف
         Dim uploadsFolder As String = Server.MapPath("~/Uploads/")
         If Not Directory.Exists(uploadsFolder) Then Directory.CreateDirectory(uploadsFolder)
-
 
         Dim uniqueName As String = Guid.NewGuid().ToString() & fileExt
         Dim fullPath As String = Path.Combine(uploadsFolder, uniqueName)
@@ -392,12 +361,9 @@ Public Class upload
             Return
         End Try
 
-        ' 3. احفظ في Documents باستخدام ExecuteWithID
         Dim uploadedBy As Integer = CInt(Session("UserID"))
         Dim categoryID As Integer = CInt(ddlCategory.SelectedValue)
         Dim academicYear As String = ddlAcademicYear.SelectedValue
-
-        ' استخراج النص
         Dim extractedText As String = ExtractText(fullPath, fileExt)
 
         Dim sqlDoc As String = "
@@ -409,93 +375,52 @@ VALUES
     (@DocName, @FileType, @FilePath, @CategoryID,
      @AcademicYear, @Description, @ExtractedText,
      @UploadedBy, 0, 0, 1)"
+
         Dim paramsDoc As New Dictionary(Of String, Object) From {
-    {"@DocName", txtDocName.Text.Trim()},
-    {"@FileType", fileExt.TrimStart(".")},
-    {"@FilePath", relativePath},
-    {"@CategoryID", categoryID},
-    {"@AcademicYear", academicYear},
-    {"@Description", txtDescription.Text.Trim()},
-    {"@ExtractedText", extractedText},
-    {"@UploadedBy", uploadedBy}
-}
+        {"@DocName", txtDocName.Text.Trim()},
+        {"@FileType", fileExt.TrimStart(".")},
+        {"@FilePath", relativePath},
+        {"@CategoryID", categoryID},
+        {"@AcademicYear", academicYear},
+        {"@Description", txtDescription.Text.Trim()},
+        {"@ExtractedText", extractedText},
+        {"@UploadedBy", uploadedBy}
+    }
+
         Dim newDocID As Integer = 0
-
-
-
-
-
 
         Try
             newDocID = DB.ExecuteWithID(sqlDoc, paramsDoc)
 
-
-            ' حفظ في Document_Versions
             Dim sqlVersion As String = "
-INSERT INTO Document_Versions
-    (DocumentID, VersionNumber, FilePath, EditedBy, EditComment, CreatedAt)
-VALUES
-    (@DocumentID, 1, @FilePath, @EditedBy, @EditComment, GETDATE())"
-
+            INSERT INTO Document_Versions
+                (DocumentID, VersionNumber, FilePath, EditedBy, EditComment, CreatedAt, IsFileVersion)
+            VALUES
+                (@DocumentID, 1, @FilePath, @EditedBy, @EditComment, GETDATE(), 1)"
 
             Dim paramsVersion As New Dictionary(Of String, Object) From {
-    {"@DocumentID", newDocID},
-    {"@FilePath", relativePath},
-   {"@EditedBy", DBNull.Value},
-    {"@EditComment", "Initial upload"}
-}
-            DB.Execute(sqlVersion, paramsVersion)
+            {"@DocumentID", newDocID},
+            {"@FilePath", relativePath},
+            {"@EditedBy", DBNull.Value},
+            {"@EditComment", "Initial upload"}
+        }
+            Dim newVersionID As Integer = CInt(DB.ExecuteScalar(sqlVersion, paramsVersion))
 
             Dim selectedPrograms As String = hfSelectedPrograms.Value
-
             If Not String.IsNullOrEmpty(selectedPrograms) Then
-
-                Dim programs() As String = selectedPrograms.Split(",")
-
-                For Each programID As String In programs
-
+                For Each programID As String In selectedPrograms.Split(",")
                     If IsNumeric(programID) Then
-
-                        Dim sqlProgram As String = "
-                    INSERT INTO Document_Programs
-                        (DocumentID, ProgramID)
-                    VALUES
-                        (@DocumentID, @ProgramID)"
-
-                        Dim paramsProgram As New Dictionary(Of String, Object) From {
-                    {"@DocumentID", newDocID},
-                    {"@ProgramID", CInt(programID)}
-                }
-
-                        DB.Execute(sqlProgram, paramsProgram)
-
+                        DB.Execute("INSERT INTO Document_Programs (DocumentID, ProgramID) VALUES (@DocumentID, @ProgramID)",
+                        New Dictionary(Of String, Object) From {{"@DocumentID", newDocID}, {"@ProgramID", CInt(programID)}})
                     End If
-
                 Next
-
             End If
-
 
             Dim assigneeID As String = Request.QueryString("AssigneeID")
-
             If Not String.IsNullOrEmpty(assigneeID) Then
-
-                Dim sqlUpdate As String = "
-            UPDATE Task_Assignees
-            SET
-                UploadedDocID = @DocID,
-                Status = 'Done',
-                CompletedAt = GETDATE()
-            WHERE AssigneeID = @AssigneeID"
-
-                Dim paramsUpdate As New Dictionary(Of String, Object) From {
-            {"@DocID", newDocID},
-            {"@AssigneeID", assigneeID}
-        }
-
-                DB.Execute(sqlUpdate, paramsUpdate)   ' ← صح
+                DB.Execute("UPDATE Task_Assignees SET UploadedDocID = @NewDocID, VersionID = @VersionID, Status = 'Done', CompletedAt = GETDATE() WHERE AssigneeID = @AssigneeID",
+                New Dictionary(Of String, Object) From {{"@NewDocID", newDocID}, {"@VersionID", newVersionID}, {"@AssigneeID", CInt(assigneeID)}})
             End If
-
 
         Catch ex As Exception
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "err",
@@ -503,49 +428,38 @@ VALUES
             Return
         End Try
 
-        ' 4. احفظ الـ Access List
+        ' ── احفظ الـ Access List بدون تكرار ──
+        Dim allPersons As New List(Of String)()
+
         Dim json As String = hfAccessListJSON.Value
-        If Not String.IsNullOrEmpty(json) Then
+        If Not String.IsNullOrEmpty(json) AndAlso json <> "[]" Then
             Dim items = Newtonsoft.Json.Linq.JArray.Parse(json)
             For Each item In items
-                Dim accessLevel As String = item("AccessLevel").ToString()
-                Dim sqlAccess As String = "
-            INSERT INTO Document_Access (DocumentID, UserID, AccessLevel)
-            VALUES (@DocID, @UserID, @AccessLevel)"
-                Dim paramsAccess As New Dictionary(Of String, Object) From {
-            {"@DocID", newDocID},
-            {"@UserID", CInt(item("PersonID"))},
-            {"@AccessLevel", accessLevel}
-        }
-                DB.Execute(sqlAccess, paramsAccess)
+                Dim pid As String = CStr(CInt(item("PersonID")))
+                If Not allPersons.Contains(pid) Then
+                    allPersons.Add(pid)
+                    DB.Execute("INSERT INTO Document_Access (DocumentID, UserID, AccessLevel) VALUES (@DocID, @UserID, @AccessLevel)",
+                    New Dictionary(Of String, Object) From {{"@DocID", newDocID}, {"@UserID", CInt(pid)}, {"@AccessLevel", item("AccessLevel").ToString()}})
+                End If
             Next
         End If
 
-        Dim removedIDs = If(hfRemovedPersons.Value, "").Split(","c) _
-    .Where(Function(x) x.Trim() <> "") _
-    .Select(Function(x) x.Trim()) _
-    .ToList()
-
+        Dim removedIDs = If(hfRemovedPersons.Value, "").Split(","c).Where(Function(x) x.Trim() <> "").Select(Function(x) x.Trim()).ToList()
         Dim liaisonJson As String = hfLiaisonAccessJSON.Value
-        If Not String.IsNullOrEmpty(liaisonJson) Then
+        If Not String.IsNullOrEmpty(liaisonJson) AndAlso liaisonJson <> "[]" Then
             Dim liaisonItems = Newtonsoft.Json.Linq.JArray.Parse(liaisonJson)
             For Each item In liaisonItems
                 Dim pid As String = item("PersonID").ToString().Trim()
                 If removedIDs.Contains(pid) Then Continue For
-                Dim sqlAccess As String = "
-            INSERT INTO Document_Access (DocumentID, UserID, AccessLevel)
-            VALUES (@DocID, @UserID, @AccessLevel)"
-                Dim paramsAccess As New Dictionary(Of String, Object) From {
-            {"@DocID", newDocID},
-            {"@UserID", CInt(pid)},
-            {"@AccessLevel", item("AccessLevel").ToString()}
-        }
-                DB.Execute(sqlAccess, paramsAccess)
+                If Not allPersons.Contains(pid) Then
+                    allPersons.Add(pid)
+                    DB.Execute("INSERT INTO Document_Access (DocumentID, UserID, AccessLevel) VALUES (@DocID, @UserID, @AccessLevel)",
+                    New Dictionary(Of String, Object) From {{"@DocID", newDocID}, {"@UserID", CInt(pid)}, {"@AccessLevel", item("AccessLevel").ToString()}})
+                End If
             Next
         End If
 
         SendUploadNotifications(newDocID, txtDocName.Text.Trim())
-
 
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "saved",
     "Swal.fire({
@@ -560,12 +474,9 @@ VALUES
         }
     });", True)
 
-
-        ' 5. نظّف وحوّل
         Session.Remove("AccessList")
 
     End Sub
-
     ' ============================================================
     '  Helpers
     ' ============================================================
@@ -649,7 +560,6 @@ VALUES
         End Using
         Return sb.ToString()
     End Function
-
     Private Function ExtractWordText(filePath As String) As String
         Dim sb As New System.Text.StringBuilder()
 
@@ -665,7 +575,6 @@ VALUES
     Private Sub LoadProgramsByDepartments(deptIds As String)
 
         Dim ids() As String = deptIds.Split(",")
-
 
         Dim safeIds As New List(Of String)
 
@@ -698,7 +607,6 @@ VALUES
     INNER JOIN Departments d
         ON p.DeptID = d.DeptID
     WHERE p.DeptID IN (" & safeDeptIds & ")
-
    ORDER BY d.DeptName, p.ProgramName"
 
         Dim dt As DataTable = DB.GetData(sql)
@@ -707,7 +615,6 @@ VALUES
         repPrograms.DataBind()
 
     End Sub
-
 
     Protected Sub upLiaison_Load(sender As Object, e As EventArgs) Handles upLiaison.Load
         If Not ScriptManager1.IsInAsyncPostBack Then Return
@@ -731,7 +638,6 @@ VALUES
         ScriptManager.RegisterStartupScript(Me, Me.GetType(),
         "restore", "setTimeout(pageLoad, 50);", True)
     End Sub
-
     Private Function IsUpperManagement() As Boolean
         Return CurrentRoleID = ROLE_DEAN OrElse
                CurrentRoleID = ROLE_VICE_DEAN OrElse
@@ -739,112 +645,76 @@ VALUES
                CurrentRoleID = ROLE_QUALITY_OFFICE
     End Function
 
+
+
     Private Sub SendUploadNotifications(docID As Integer, docName As String)
+        System.Diagnostics.Debug.WriteLine("=== AccessListJSON: " & hfAccessListJSON.Value)
+        System.Diagnostics.Debug.WriteLine("=== LiaisonJSON: " & hfLiaisonAccessJSON.Value)
+
+
         Try
+            ' قائمة الأشخاص اللي اتبعثلهم إشعار عشان ما نكرر
+            Dim notifiedIDs As New List(Of Integer)()
+
             Dim json As String = hfAccessListJSON.Value
-            If String.IsNullOrEmpty(json) Then Return
+            If Not String.IsNullOrEmpty(json) AndAlso json <> "[]" Then
+                Dim items = Newtonsoft.Json.Linq.JArray.Parse(json)
+                For Each item In items
+                    Dim notify As Boolean = False
+                    If item("Notify") IsNot Nothing Then Boolean.TryParse(item("Notify").ToString(), notify)
+                    If Not notify Then Continue For
+                    Dim personID As Integer = CInt(item("PersonID"))
+                    If notifiedIDs.Contains(personID) Then Continue For  ' ← تجنب التكرار
+                    notifiedIDs.Add(personID)
+                    Dim accessMsg As String = GetAccessMsg(item("AccessLevel").ToString())
+                    Dim msg As String = $"A new document ""{docName}"" has been uploaded. You have permission to {accessMsg} it."
+                    Dim sqlN As String = "INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt) VALUES (@uid, @aid, @msg, 'Upload', 0, GETDATE())"
+                    DB.Execute(sqlN, New Dictionary(Of String, Object) From {{"@uid", CurrentUserID}, {"@aid", personID}, {"@msg", msg}})
+                    SendUploadEmail(personID, docName, accessMsg)
+                Next
+            End If
 
-            Dim items = Newtonsoft.Json.Linq.JArray.Parse(json)
-
-            For Each item In items
-                ' تحققي من Notify
-                Dim notify As Boolean = False
-                If item("Notify") IsNot Nothing Then
-                    Boolean.TryParse(item("Notify").ToString(), notify)
-                End If
-                If Not notify Then Continue For
-
-                Dim personID As Integer = CInt(item("PersonID"))
-                Dim accessLevel As String = item("AccessLevel").ToString()
-
-                ' حدّدي نوع الصلاحية
-                Dim accessMsg As String = ""
-                Select Case accessLevel
-                    Case "View Only" : accessMsg = "view"
-                    Case "View + Download" : accessMsg = "view and download"
-                    Case "Edit" : accessMsg = "edit"
-                    Case "Full Access" : accessMsg = "fully access"
-                End Select
-
-                Dim msg As String = $"A new document ""{docName}"" has been uploaded. You have permission to {accessMsg} it."
-
-                ' حفظ الإشعار في DB
-                Dim sqlN As String = "
-                INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt)
-                VALUES (@uid, @aid, @msg, 'Upload', 0, GETDATE())"
-                Dim paramsN As New Dictionary(Of String, Object) From {
-                    {"@uid", CurrentUserID},
-                    {"@aid", personID},
-                    {"@msg", msg}
-                }
-                DB.Execute(sqlN, paramsN)
-
-                ' إرسال إيميل
-                SendUploadEmail(personID, docName, accessMsg)
-            Next
-
-            ' نفس الشي للـ Liaison List
             Dim liaisonJson As String = hfLiaisonAccessJSON.Value
-            If String.IsNullOrEmpty(liaisonJson) Then Return
-
+            If String.IsNullOrEmpty(liaisonJson) OrElse liaisonJson = "[]" Then Return
             Dim liaisonItems = Newtonsoft.Json.Linq.JArray.Parse(liaisonJson)
-            Dim removedIDs = If(hfRemovedPersons.Value, "").Split(","c) _
-                .Where(Function(x) x.Trim() <> "") _
-                .Select(Function(x) x.Trim()).ToList()
-
+            Dim removedIDs = If(hfRemovedPersons.Value, "").Split(","c).Where(Function(x) x.Trim() <> "").Select(Function(x) x.Trim()).ToList()
             For Each item In liaisonItems
                 Dim pid As String = item("PersonID").ToString().Trim()
                 If removedIDs.Contains(pid) Then Continue For
-
                 Dim notify As Boolean = False
-                If item("Notify") IsNot Nothing Then
-                    Boolean.TryParse(item("Notify").ToString(), notify)
-                End If
+                If item("Notify") IsNot Nothing Then Boolean.TryParse(item("Notify").ToString(), notify)
                 If Not notify Then Continue For
-
                 Dim personID As Integer = CInt(pid)
-                Dim accessLevel As String = item("AccessLevel").ToString()
-
-                Dim accessMsg As String = ""
-                Select Case accessLevel
-                    Case "View Only" : accessMsg = "view"
-                    Case "View + Download" : accessMsg = "view and download"
-                    Case "Edit" : accessMsg = "edit"
-                    Case "Full Access" : accessMsg = "fully access"
-                End Select
-
+                If notifiedIDs.Contains(personID) Then Continue For  ' ← تجنب التكرار
+                notifiedIDs.Add(personID)
+                Dim accessMsg As String = GetAccessMsg(item("AccessLevel").ToString())
                 Dim msg As String = $"A new document ""{docName}"" has been uploaded. You have permission to {accessMsg} it."
-
-                Dim sqlN As String = "
-                INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt)
-                VALUES (@uid, @aid, @msg, 'Upload', 0, GETDATE())"
-                Dim paramsN As New Dictionary(Of String, Object) From {
-                    {"@uid", CurrentUserID},
-                    {"@aid", personID},
-                    {"@msg", msg}
-                }
-                DB.Execute(sqlN, paramsN)
-
+                Dim sqlN As String = "INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt) VALUES (@uid, @aid, @msg, 'Upload', 0, GETDATE())"
+                DB.Execute(sqlN, New Dictionary(Of String, Object) From {{"@uid", CurrentUserID}, {"@aid", personID}, {"@msg", msg}})
                 SendUploadEmail(personID, docName, accessMsg)
             Next
-
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine("Upload Notification Error: " & ex.Message)
         End Try
     End Sub
+    Private Function GetAccessMsg(accessLevel As String) As String
+        Select Case accessLevel
+            Case "View Only" : Return "view"
+            Case "View + Download" : Return "view and download"
+            Case "Edit" : Return "edit"
+            Case "Full Access" : Return "fully access"
+            Case Else : Return accessLevel
+        End Select
+    End Function
 
     Private Sub SendUploadEmail(personID As Integer, docName As String, accessLevel As String)
         Try
-            Dim email As String = ""
-            Dim fullName As String = ""
-
             Dim sqlU As String = "SELECT Email, FullName FROM Users WHERE UserID = @uid"
             Dim paramsU As New Dictionary(Of String, Object) From {{"@uid", personID}}
             Dim dt As DataTable = DB.GetData(sqlU, paramsU)
-
             If dt.Rows.Count = 0 Then Return
-            email = dt.Rows(0)("Email").ToString()
-            fullName = dt.Rows(0)("FullName").ToString()
+            Dim email As String = dt.Rows(0)("Email").ToString()
+            Dim fullName As String = dt.Rows(0)("FullName").ToString()
             If email = "" Then Return
 
             Dim mail As New System.Net.Mail.MailMessage()
@@ -852,29 +722,15 @@ VALUES
             mail.To.Add(email)
             mail.Subject = $"New Document Available: {docName}"
             mail.IsBodyHtml = True
-            mail.Body = $"
-            <div style='font-family:sans-serif;padding:20px;'>
-                <h3 style='color:#0a2241;'>Hello {fullName},</h3>
-                <p>A new document has been uploaded that you have access to:</p>
-                <table style='border-collapse:collapse;width:100%;'>
-                    <tr><td style='padding:8px;font-weight:bold;'>Document:</td>
-                        <td style='padding:8px;'>{docName}</td></tr>
-                    <tr style='background:#f5f5f5;'><td style='padding:8px;font-weight:bold;'>Your Permission:</td>
-                        <td style='padding:8px;'>{accessLevel}</td></tr>
-                </table>
-                <p style='color:#888;margin-top:20px;'>DocHub System</p>
-            </div>"
+            mail.Body = $"<div style='font-family:sans-serif;padding:20px;'><h3 style='color:#0a2241;'>Hello {fullName},</h3><p>A new document has been uploaded that you have access to:</p><table style='border-collapse:collapse;width:100%;'><tr><td style='padding:8px;font-weight:bold;'>Document:</td><td style='padding:8px;'>{docName}</td></tr><tr style='background:#f5f5f5;'><td style='padding:8px;font-weight:bold;'>Your Permission:</td><td style='padding:8px;'>{accessLevel}</td></tr></table><p style='color:#888;margin-top:20px;'>DocHub System</p></div>"
 
             Dim smtp As New System.Net.Mail.SmtpClient("smtp.gmail.com", 587)
             smtp.EnableSsl = True
             smtp.Credentials = New System.Net.NetworkCredential("rayatwaissi12@gmail.com", "clzz mzpt qhay ubvy")
             smtp.Send(mail)
-
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine("Upload Email Error: " & ex.Message)
         End Try
     End Sub
-
-
 
 End Class

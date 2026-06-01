@@ -95,15 +95,6 @@ Partial Public Class NewTask
     Protected WithEvents txtName As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''CategoryList control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents CategoryList As Global.System.Web.UI.WebControls.DropDownList
-
-    '''<summary>
     '''ddlCategoryOfTask control.
     '''</summary>
     '''<remarks>
@@ -111,6 +102,15 @@ Partial Public Class NewTask
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents ddlCategoryOfTask As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''CategoryList control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents CategoryList As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''hfSelectedDocID control.

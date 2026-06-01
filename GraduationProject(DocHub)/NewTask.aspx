@@ -246,15 +246,20 @@
         function handleCategoryOfTask(val) {
             const targetDocDiv = document.getElementById('divTargetDoc');
             const taskLinkDiv = document.getElementById('divTaskLink');
+            const categoryDiv = document.getElementById('divCategory');
+
             if (val === 'edit') {
                 targetDocDiv.style.display = 'block';
                 taskLinkDiv.style.display = 'none';
+                categoryDiv.style.display = 'none';   // hide Category
             } else if (val === 'review') {
                 targetDocDiv.style.display = 'none';
                 taskLinkDiv.style.display = 'block';
+                categoryDiv.style.display = 'block';
             } else {
                 targetDocDiv.style.display = 'none';
                 taskLinkDiv.style.display = 'none';
+                categoryDiv.style.display = 'block';
             }
         }
 
@@ -400,22 +405,22 @@
         <!-- Form --> 
         <div class="grid-3"> 
             <div class="formGroup"> 
-                <asp:Label runat="server" CssClass="form-label" Text="Requested Task Name"></asp:Label> 
-                <asp:TextBox ID="txtName" runat="server" CssClass="form-control" placeholder="Enter the name of the required task"></asp:TextBox> 
-            
+                <asp:Label runat="server" CssClass="form-label" Text="Requested Task Name"/>
+                <asp:TextBox ID="txtName" runat="server" CssClass="form-control" placeholder="Enter the name of the required task"/>
             </div> 
-            
+    
+            <%-- Category of Task FIRST --%>
             <div class="formGroup"> 
-                <asp:Label runat="server" CssClass="form-label" Text="Category"></asp:Label> 
-                <asp:DropDownList ID="CategoryList" runat="server" CssClass="form-control"> 
-                </asp:DropDownList> 
-               
+                <asp:Label runat="server" CssClass="form-label" Text="Category of Task"/>
+                <asp:DropDownList ID="ddlCategoryOfTask" runat="server" CssClass="form-control" AutoPostBack="true" 
+                    OnSelectedIndexChanged="ddlCategoryOfTask_SelectedIndexChanged"  
+                    onchange="handleCategoryOfTask(this.value)"/> 
             </div>
-            <div class="formGroup"> 
-                <asp:Label runat="server" CssClass="form-label" Text="Category of Task"></asp:Label> 
-                <asp:DropDownList ID="ddlCategoryOfTask" runat="server" CssClass="form-control"  AutoPostBack="true" OnSelectedIndexChanged="ddlCategoryOfTask_SelectedIndexChanged"  onchange="handleCategoryOfTask(this.value)"> 
-                </asp:DropDownList> 
-               
+
+            <%-- Category SECOND (hidden when Edit is selected) --%>
+            <div class="formGroup" id="divCategory"> 
+                <asp:Label runat="server" CssClass="form-label" Text="Category"/>
+                <asp:DropDownList ID="CategoryList" runat="server" CssClass="form-control"/> 
             </div>
         </div>
         
@@ -695,7 +700,10 @@
          <!-- Page Buttons -->
             <div style="display:flex;gap:20px;justify-content:center;margin-top:20px;margin-bottom:20px;">
               <asp:Button ID="btnCancel" runat="server" CssClass="btn btn-ghost" Text="Cancel" CausesValidation="false"/>                       
-              <asp:Button ID="btnSend" runat="server" CssClass="btn btn-primary" Text="Send Task"/>                       
+            <%--tasnim--%>
+            <asp:Button ID="btnSend" runat="server" CssClass="btn btn-primary" Text="Send Task"
+                OnClientClick="updateAccessJSON(); updateLiaisonJSON();"/>
+
             </div>
          </div>
         </div>

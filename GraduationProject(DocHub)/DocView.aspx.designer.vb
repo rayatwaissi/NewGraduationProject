@@ -11,16 +11,25 @@ Option Strict On
 Option Explicit On
 
 
-Partial Public Class ViewDocument
+Partial Public Class DocView
 
     '''<summary>
-    '''btnPrint control.
+    '''hfCurrentVersionID control.
     '''</summary>
     '''<remarks>
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents btnPrint As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents hfCurrentVersionID As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''pnlPrint control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents pnlPrint As Global.System.Web.UI.WebControls.Panel
 
     '''<summary>
     '''btnDownload control.
@@ -50,13 +59,13 @@ Partial Public Class ViewDocument
     Protected WithEvents btnDelete As Global.System.Web.UI.WebControls.LinkButton
 
     '''<summary>
-    '''btnWhatsApp control.
+    '''pnlShare control.
     '''</summary>
     '''<remarks>
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents btnWhatsApp As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents pnlShare As Global.System.Web.UI.WebControls.Panel
 
     '''<summary>
     '''btnEmail control.
@@ -66,6 +75,15 @@ Partial Public Class ViewDocument
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents btnEmail As Global.System.Web.UI.WebControls.LinkButton
+
+    '''<summary>
+    '''hfCurrentFilePath control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents hfCurrentFilePath As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
     '''lnkLibrary control.
@@ -122,6 +140,15 @@ Partial Public Class ViewDocument
     Protected WithEvents docFrame As Global.System.Web.UI.HtmlControls.HtmlIframe
 
     '''<summary>
+    '''pnlNoPreview control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents pnlNoPreview As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>
     '''lblDocName control.
     '''</summary>
     '''<remarks>
@@ -146,7 +173,7 @@ Partial Public Class ViewDocument
     '''Auto-generated field.
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
-    Protected WithEvents lblProgram As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblProgram As Global.System.Web.UI.WebControls.Literal
 
     '''<summary>
     '''lblCategory control.

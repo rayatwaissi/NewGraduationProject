@@ -189,7 +189,6 @@
          } catch (e) { }
      }
      function searchPersons(value) {
-         __doPostBack('<%= txtPersonSearch.UniqueID %>', value);
      }
 
      const selected = new Set();
@@ -339,6 +338,12 @@ function toggleAll(chk) {
      function collectAllAccessLevels() {
          updateAccessJSON();
 
+         // اجمع الـ IDs اللي اتضافوا manually عشان ما تكررهم
+         const manualIDs = new Set();
+         document.querySelectorAll('#manualAccessList [data-person-id]').forEach(item => {
+             manualIDs.add(item.getAttribute('data-person-id'));
+         });
+
          const liaisonItems = document.querySelectorAll('#access-list [data-person-id]');
          const liaisonList = [];
          const removedIDs = document.getElementById('<%= hfRemovedPersons.ClientID %>').value
@@ -347,24 +352,27 @@ function toggleAll(chk) {
     liaisonItems.forEach(item => {
         const pid = item.getAttribute('data-person-id');
         if (removedIDs.includes(pid)) return;
-        
+        if (manualIDs.has(pid)) return; // ← الجديد: تجاهل لو موجود في manual
+
         const sel = item.querySelector('select');
         if (!sel) return;
 
         const nameEl = item.querySelector('[style*="font-weight:600"]');
         const roleEl = item.querySelector('[style*="gray-400"]');
+        const notifyChk = item.querySelector('.notify-checkbox');
 
         liaisonList.push({
             PersonID: pid,
             PersonName: nameEl ? nameEl.textContent.trim() : '',
             PersonRole: roleEl ? roleEl.textContent.trim() : '',
-            AccessLevel: sel.value
+            AccessLevel: sel.value,
+            Notify: notifyChk ? notifyChk.checked : false
         });
     });
 
-         document.getElementById('<%= hfLiaisonAccessJSON.ClientID %>').value =
-             JSON.stringify(liaisonList);
-     }
+        document.getElementById('<%= hfLiaisonAccessJSON.ClientID %>').value =
+            JSON.stringify(liaisonList);
+    }
 
  </script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -664,8 +672,9 @@ class="dept-item">
     placeholder="Search name or role..."
     style="margin-bottom:12px;"
     AutoPostBack="true"
-    OnTextChanged="txtPersonSearch_TextChanged"
-    onkeyup="searchPersons(this.value)" />
+    OnTextChanged="txtPersonSearch_TextChanged" />
+
+
 
 
 
@@ -692,11 +701,8 @@ class="dept-item">
 
     </div>
 </ContentTemplate>
-  <Triggers>
+ <Triggers>
     <asp:AsyncPostBackTrigger ControlID="txtPersonSearch" EventName="TextChanged" />
-  </Triggers>
-           <Triggers>
-    <asp:PostBackTrigger ControlID="btnUpload"/>
 </Triggers>
 </asp:UpdatePanel>
 

@@ -28,8 +28,7 @@ Public Class Login
                 SELECT u.UserID, u.FullName, u.RoleID, u.DeptID, r.RoleName
                 FROM Users u
                 INNER JOIN Roles r ON u.RoleID = r.RoleID
-                WHERE u.Email = @Email AND u.PasswordHash = @Password
-            "
+WHERE u.Email = @Email AND u.PasswordHash = @Password AND u.Status = 'Active'            "
             Using cmd As New SqlCommand(query, conn)
                 cmd.Parameters.AddWithValue("@Email", email)
                 cmd.Parameters.AddWithValue("@Password", hashedPassword)
@@ -53,7 +52,7 @@ Public Class Login
                     Response.Redirect("Dashboard.aspx")
                 Else
                     pnlError.Visible = True
-                    lblError.Text = "Invalid email or password."
+                    lblError.Text = "Invalid email or password, or your account has been deactivated."
                 End If
             End Using
         End Using

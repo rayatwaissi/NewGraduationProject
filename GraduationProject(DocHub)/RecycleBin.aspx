@@ -4,6 +4,7 @@
          Inherits="GraduationProject_DocHub_.RecycleBin" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="HeadContent" runat="server">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .page{display:block;min-height:100vh;}
         .app-layout{display:flex;min-height:calc(100vh - 48px);}
@@ -25,11 +26,12 @@
         .badge-green{background:#dcfce7;color:#15803d;}
         .badge-orange{background:#fff7ed;color:#c2410c;}
         .table-wrap{overflow-x:auto;}
-table { width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed; }thead th{background:var(--gray-50);padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--gray-200);}
-tbody tr{border-bottom:1px solid var(--gray-100);transition:background .1s;}
-tbody tr:hover{background:var(--blue-50);}
-tbody td{padding:11px 14px;color:var(--gray-700);vertical-align:middle;}
-tbody tr:last-child{border-bottom:none;}
+        table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
+        thead th{background:var(--gray-50);padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--gray-200);}
+        tbody tr{border-bottom:1px solid var(--gray-100);transition:background .1s;}
+        tbody tr:hover{background:var(--blue-50);}
+        tbody td{padding:11px 14px;color:var(--gray-700);vertical-align:middle;}
+        tbody tr:last-child{border-bottom:none;}
     </style>
 </asp:Content>
 
@@ -45,81 +47,83 @@ tbody tr:last-child{border-bottom:none;}
             Text="Empty All"
             CssClass="btn btn-danger btn-sm"
             OnClick="btnEmptyAll_Click"
-            OnClientClick="return confirm('Are you sure you want to permanently delete all files?');" />
+            OnClientClick="return confirm('Are you sure? All versions will be permanently deleted.');" />
         </div>
       </div>
 
       <div class="content-area">
 
         <div class="alert alert-warning">
-          ⚠️ Deleted documents are kept for <strong>30 days</strong> before permanent removal.
+          ⚠️ Deleted versions are kept for <strong>30 days</strong> before permanent removal.
           Restore anytime within this period.
         </div>
 
         <div class="card">
           <div class="card-header">
             <h3>
-              Deleted Documents
+              Deleted Versions
               <asp:Label ID="lblCount" runat="server"
                 style="font-size:11.5px;font-weight:400;color:var(--gray-400);margin-left:4px;" />
             </h3>
           </div>
 
-         <div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th style="width:280px;">Document</th>
-        <th style="width:120px;">Department</th>
-        <th style="width:130px;">Deleted By</th>
-        <th style="width:110px;">Deleted On</th>
-        <th style="width:100px;">Expires In</th>
-        <th style="width:160px;">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <asp:Repeater ID="rptFiles" runat="server">
-        <ItemTemplate>
-          <tr>
-            <td>
-              <div style="font-weight:600;"><%# Eval("Title") %></div>
-              <div style="font-size:11px;color:var(--gray-400);">
-                <%# Eval("FileType") %> · v<%# Eval("Version") %>
-              </div>
-            </td>
-            <td><span class="badge badge-blue"><%# Eval("DepartmentName") %></span></td>
-            <td><%# Eval("DeletedByName") %></td>
-            <td><%# Eval("DeletedOn", "{0:MMM dd}") %></td>
-            <td>
-              <span class='<%# GetExpiryCssClass(Eval("ExpiresIn")) %>'>
-                <%# Eval("ExpiresIn") %> days
-              </span>
-            </td>
-            <td>
-              <div style="display:flex;gap:5px;">
-                <asp:LinkButton runat="server"
-                  CommandName="RestoreDoc"
-                  CommandArgument='<%# Eval("DocumentID") %>'
-                  CssClass="btn btn-success btn-sm"
-                  OnClientClick="return confirm('Restore this document?');">
-                  ↩ Restore
-                </asp:LinkButton>
-                <asp:LinkButton runat="server"
-                  CommandName="DeleteDoc"
-                  CommandArgument='<%# Eval("DocumentID") %>'
-                  CssClass="btn btn-danger btn-sm"
-                  OnClientClick="return confirm('Permanently delete this document?');">
-                  ✕ Delete
-                </asp:LinkButton>
-              </div>
-            </td>
-          </tr>
-        </ItemTemplate>
-      </asp:Repeater>
-    </tbody>
-  </table>
-</div>
-         
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:220px;">Document</th>
+                  <th style="width:80px;">Version</th>
+                  <th style="width:120px;">Department</th>
+                  <th style="width:130px;">Deleted By</th>
+                  <th style="width:110px;">Deleted On</th>
+                  <th style="width:100px;">Expires In</th>
+                  <th style="width:160px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <asp:Repeater ID="rptFiles" runat="server">
+                  <ItemTemplate>
+                    <tr>
+                      <td>
+                        <div style="font-weight:600;"><%# Eval("DocumentName") %></div>
+                        <div style="font-size:11px;color:var(--gray-400);">
+                          <%# Eval("FileType") %>
+                        </div>
+                      </td>
+                      <td>v<%# Eval("VersionNumber") %></td>
+                      <td><span class="badge badge-blue"><%# Eval("DepartmentName") %></span></td>
+                      <td><%# Eval("DeletedByName") %></td>
+                      <td><%# Eval("DeletedAt", "{0:MMM dd}") %></td>
+                      <td>
+                        <span class='<%# GetExpiryCssClass(Eval("ExpiresIn")) %>'>
+                          <%# Eval("ExpiresIn") %> days
+                        </span>
+                      </td>
+                      <td>
+                        <div style="display:flex;gap:5px;">
+                          <asp:LinkButton runat="server"
+                            CommandName="RestoreVersion"
+                            CommandArgument='<%# Eval("VersionID") %>'
+                            CssClass="btn btn-success btn-sm"
+                            OnClientClick="return confirm('Restore this version?');">
+                            ↩ Restore
+                          </asp:LinkButton>
+                          <asp:LinkButton runat="server"
+                            CommandName="DeleteVersion"
+                            CommandArgument='<%# Eval("VersionID") %>'
+                            CssClass="btn btn-danger btn-sm"
+                            OnClientClick="return confirm('Permanently delete this version? This cannot be undone.');">
+                            ✕ Delete
+                          </asp:LinkButton>
+                        </div>
+                      </td>
+                    </tr>
+                  </ItemTemplate>
+                </asp:Repeater>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
       </div>
     </main>

@@ -1,10 +1,10 @@
-﻿Imports System.Data.SqlClient
-Imports System.Configuration
+﻿Imports System.Configuration
+Imports System.Data
+Imports System.Data.SqlClient
 
 Public Class Notifications
     Inherits System.Web.UI.Page
 
-    ' ← أضيفي هاي السطر
     Private ReadOnly CS As String = ConfigurationManager.ConnectionStrings("DocHubDB").ConnectionString
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -18,17 +18,21 @@ Public Class Notifications
 
         Using cn As New SqlConnection(CS)
             Dim cmd As New SqlCommand("
-                SELECT n.NotificationID, n.Message, n.IsRead, n.[Type],
-                       CONVERT(VARCHAR(20), n.CreatedAt, 120) AS Time,
-                       u.FullName AS CreatedBy,
-                       CONVERT(VARCHAR(10), dt.Deadline, 103) AS TaskDeadline
-                FROM Notifications n
-                LEFT JOIN Users u ON u.UserID = n.UserID
-                LEFT JOIN Document_Tasks dt ON dt.RequestedDocName = 
-                    (SELECT TOP 1 RequestedDocName FROM Document_Tasks 
-                     WHERE CreatedBy = n.UserID ORDER BY CreatedAt DESC)
-                WHERE n.AssigneeID = @uid
-                ORDER BY n.CreatedAt DESC", cn)
+    SELECT n.NotificationID, n.Message, n.IsRead, n.[Type],
+           CONVERT(VARCHAR(20), n.CreatedAt, 120) AS Time,
+           u.FullName AS CreatedBy,
+           CASE 
+               WHEN dt.Deadline IS NULL THEN 'N/A'
+               ELSE CONVERT(VARCHAR(10), dt.Deadline, 103)
+           END AS TaskDeadline
+    FROM Notifications n
+    LEFT JOIN Users u ON u.UserID = n.UserID
+    LEFT JOIN Document_Tasks dt ON n.Type = 'NewTask' AND dt.RequestedDocName = 
+        (SELECT TOP 1 RequestedDocName FROM Document_Tasks 
+         WHERE CreatedBy = n.UserID ORDER BY CreatedAt DESC)
+    WHERE n.AssigneeID = @uid
+       OR (n.UserID = @uid AND n.AssigneeID IS NULL)
+    ORDER BY n.CreatedAt DESC", cn)
             cmd.Parameters.AddWithValue("@uid", userID)
 
             cn.Open()
@@ -52,7 +56,9 @@ Public Class Notifications
         Dim userID = CInt(Session("UserID"))
         Using cn As New SqlConnection(CS)
             Dim cmd As New SqlCommand(
-                "UPDATE Notifications SET IsRead = 1 WHERE AssigneeID = @uid", cn)
+    "UPDATE Notifications SET IsRead = 1 
+     WHERE AssigneeID = @uid 
+        OR (UserID = @uid AND AssigneeID IS NULL)", cn)
             cmd.Parameters.AddWithValue("@uid", userID)
             cn.Open()
             cmd.ExecuteNonQuery()
@@ -65,30 +71,37 @@ Public Class Notifications
         Dim notifID As Integer = CInt(btn.CommandArgument)
 
         Using cn As New SqlConnection(CS)
-            Dim cmd As New SqlCommand("
-                SELECT n.Message, n.IsRead, n.[Type],
-                       CONVERT(VARCHAR(20), n.CreatedAt, 120) AS Time,
-                       u.FullName AS CreatedBy,
-                       CONVERT(VARCHAR(10), dt.Deadline, 103) AS TaskDeadline
-                FROM Notifications n
-                LEFT JOIN Users u ON u.UserID = n.UserID
-                LEFT JOIN Document_Tasks dt ON dt.RequestedDocName = 
-                    (SELECT TOP 1 RequestedDocName FROM Document_Tasks 
-                     WHERE CreatedBy = n.UserID ORDER BY CreatedAt DESC)
-                WHERE n.NotificationID = @nid", cn)
-            cmd.Parameters.AddWithValue("@nid", notifID)
             cn.Open()
+            Dim cmd As New SqlCommand("
+    SELECT n.Message, n.IsRead, n.[Type],
+           CONVERT(VARCHAR(20), n.CreatedAt, 120) AS Time,
+           u.FullName AS CreatedBy,
+           CASE 
+               WHEN dt.Deadline IS NULL THEN 'N/A'
+               ELSE CONVERT(VARCHAR(10), dt.Deadline, 103)
+           END AS TaskDeadline
+    FROM Notifications n
+    LEFT JOIN Users u ON u.UserID = n.UserID
+    LEFT JOIN Document_Tasks dt ON n.Type = 'NewTask' AND dt.RequestedDocName = 
+        (SELECT TOP 1 RequestedDocName FROM Document_Tasks 
+         WHERE CreatedBy = n.UserID ORDER BY CreatedAt DESC)
+    WHERE n.NotificationID = @nid", cn)
+            cmd.Parameters.AddWithValue("@nid", notifID)
 
             Using reader = cmd.ExecuteReader()
                 If reader.Read() Then
                     lblPopupMessage.Text = reader("Message").ToString()
-                    lblDeadline.Text = reader("TaskDeadline").ToString()
+                    If reader("Type").ToString() = "NewTask" Then
+                        lblDeadline.Text = reader("TaskDeadline").ToString()
+                    Else
+                        lblDeadline.Visible = False
+                        ' أو إخفي الـ label والـ row كامل
+                    End If
                     lblPopupFrom.Text = reader("CreatedBy").ToString()
                     lblPopupTime.Text = reader("Time").ToString()
                 End If
             End Using
 
-            ' علّمي كمقروء
             Dim cmdUpdate As New SqlCommand(
                 "UPDATE Notifications SET IsRead = 1 WHERE NotificationID = @nid", cn)
             cmdUpdate.Parameters.AddWithValue("@nid", notifID)

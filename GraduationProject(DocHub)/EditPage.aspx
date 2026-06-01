@@ -118,27 +118,33 @@
         });
         document.getElementById('<%= hfAccessListJSON.ClientID %>').value = JSON.stringify(list);
     }
-
     function collectAllAccessLevels() {
-        updateAccessJSON();
-        const liaisonItems = document.querySelectorAll('#access-list [data-person-id]');
+        updateAccessJSON(); // manualAccessList
+
+        // Liaisons (repLiaison) + AccessList (repAccessList) — كلهم في #access-list
+        const allItems = document.querySelectorAll('#access-list [data-person-id]');
         const liaisonList = [];
-        liaisonItems.forEach(item => {
+
+        allItems.forEach(item => {
             const pid = item.getAttribute('data-person-id');
             const sel = item.querySelector('select');
             if (!sel) return;
+
             const nameEl = item.querySelector('[style*="font-weight:600"]');
             const roleEl = item.querySelector('[style*="gray-400"]');
+            const notifyChk = item.querySelector('.notify-checkbox');
+
             liaisonList.push({
                 PersonID: pid,
                 PersonName: nameEl ? nameEl.textContent.trim() : '',
                 PersonRole: roleEl ? roleEl.textContent.trim() : '',
-                AccessLevel: sel.value
+                AccessLevel: sel.value,
+                Notify: notifyChk ? notifyChk.checked : false
             });
         });
+
         document.getElementById('<%= hfLiaisonAccessJSON.ClientID %>').value = JSON.stringify(liaisonList);
     }
-
     function pageLoad() {
         const deptsVal = document.getElementById('<%= hfSelectedDepts.ClientID %>').value;
         if (deptsVal) {

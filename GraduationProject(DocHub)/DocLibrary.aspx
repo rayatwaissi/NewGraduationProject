@@ -104,9 +104,6 @@
 
     <div class="topbar">
         <div class="topbar-title">Document Library</div>
-        <div class="topbar-right">
-            <asp:HyperLink ID="btnUpload" runat="server" NavigateUrl="~/upload.aspx" CssClass="btn btn-primary btn-upload">⬆ Upload Document</asp:HyperLink>
-        </div>
     </div>
 
     <div class="content-area">
@@ -127,7 +124,9 @@
             <div class="filters-row">
 
                 <%-- Dept --%>
-                <asp:DropDownList ID="ddlDept" runat="server" CssClass="filter-select">
+                <asp:DropDownList ID="ddlDept" runat="server" CssClass="filter-select" 
+                    AutoPostBack="true" 
+                    OnSelectedIndexChanged="ddlDept_SelectedIndexChanged">
                     <asp:ListItem Value="">All Departments</asp:ListItem>
                 </asp:DropDownList>
 
@@ -176,41 +175,40 @@
                             <th>Uploaded By</th>
                             <th>Date</th>
                             <th>Version</th>
-                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <asp:Repeater ID="repDocuments" runat="server" OnItemCommand="repDocuments_ItemCommand">
+                        <asp:Repeater ID="repDocuments" runat="server" 
+                            OnItemCommand="repDocuments_ItemCommand"
+                            OnItemDataBound="repDocuments_ItemDataBound">
                             <ItemTemplate>
                                 <tr>
                                     <td>
-                                        <asp:HyperLink ID="lnkDoc" runat="server"
-                                            NavigateUrl='<%# "~/DocView.aspx?id=" & Eval("DocID") %>'
-                                            style="font-weight:700;color:var(--blue-800);text-decoration:none;cursor:pointer;">
+                                        <a href='DocView.aspx?id=<%# Eval("DocID") %>'
+                                           style="font-weight:700;color:var(--blue-800);text-decoration:none;cursor:pointer;">
                                             <%# Eval("DocName") %>
-                                        </asp:HyperLink>
-                                    </td>                               
+                                        </a>
+                                    </td>                              
                                     <td>
                                         <span class="badge badge-blue">
                                             <%# Eval("Department") %>    
                                         </span>
                                     </td>
-                                    <td style="font-size:12px;"><%# Eval("Program") %></td>
+                                    <td style="font-size:12px;">
+                                        <asp:Literal ID="litProgram" runat="server" 
+                                            Text='<%# Eval("Program") %>' 
+                                            Mode="PassThrough" />
+                                    </td>
                                     <td><span class="badge badge-gray"><%# Eval("Category") %></span></td>
                                     <td><%# Eval("UploadedBy") %></td>
                                     <td style="font-size:12px;white-space:nowrap;"><%# Eval("UploadDate") %></td>
                                     <td>
-                                        <%-- 
                                         <asp:DropDownList ID="ddlVersion" runat="server" CssClass="version-select"
-                                            DataSource='<%# Eval("Versions") %>'
                                             DataTextField="VersionLabel"
-                                            DataValueField="VersionID">
+                                            DataValueField="VersionID"
+                                            onchange='window.location.href="DocView.aspx?id=<%# Eval("DocID") %>&versionID=" + this.value'>
                                         </asp:DropDownList>
-                                            --%>
-                                    </td>    
-                                    <td>
-                                            <%# Eval("AccessLevel") %>
-                                    </td>
+                                    </td>   
                                 </tr>
                             </ItemTemplate>
                         </asp:Repeater>
@@ -235,7 +233,7 @@
 
     <script>
         function checkFilters() {
-        var department = document.getElementById('<%=ddlDept.ClientID%>').value;
+            var department = document.getElementById('<%=ddlDept.ClientID%>').value;
         var program  = document.getElementById('<%= ddlProgram.ClientID %>').value;
         var category = document.getElementById('<%= ddlCategory.ClientID %>').value;
         var search   = document.getElementById('<%= txtSearch.ClientID %>').value;
@@ -249,18 +247,23 @@
         {
             clearBtn.classList.remove('visible');
         }
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        var selects = ['<%= ddlProgram.ClientID %>', '<%= ddlCategory.ClientID %>'];
-        selects.forEach(function(id) {
-            var el = document.getElementById(id);
-            if (el) el.addEventListener('change', checkFilters);
+        }
+        function updateDocLink(docID, versionID) {
+            var link = document.getElementById('docLink_' + docID);
+            if (link) {
+                link.href = 'DocView.aspx?id=' + docID + '&versionID=' + versionID;
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            var selects = ['<%= ddlProgram.ClientID %>', '<%= ddlCategory.ClientID %>'];
+                selects.forEach(function(id) {
+                    var el = document.getElementById(id);
+                    if (el) el.addEventListener('change', checkFilters);
+                });
+                var searchBox = document.getElementById('<%= txtSearch.ClientID %>');
+            if (searchBox) searchBox.addEventListener('input', checkFilters);
+            checkFilters();
         });
-        var searchBox = document.getElementById('<%= txtSearch.ClientID %>');
-        if (searchBox) searchBox.addEventListener('input', checkFilters);
-        checkFilters();
-    });
     </script>
 
 </asp:Content>

@@ -591,6 +591,8 @@ Public Class EditPage
         ' ————————————————————————————
         '  الحالة أ: رُفع ملف → فيرجن جديد
         ' ————————————————————————————
+        Dim newVersionID As Integer = 0
+
         If fuDocument.HasFile Then
 
             Dim allowedExt() As String = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".jpg", ".jpeg", ".png", ".tiff", ".bmp"}
@@ -646,19 +648,22 @@ UploadedBy     = @UploadedBy
                 })
 
                 Dim newVersion As Integer = GetCurrentVersion(CurrentDocID)
+                ' tasnim
+                Dim sqlVersion As String = "
+                INSERT INTO Document_Versions
+                    (DocumentID, VersionNumber, FilePath, EditedBy, EditComment, IsFileVersion, CreatedAt)
+                VALUES
+                    (@DocumentID, @VersionNumber, @FilePath, @EditedBy, @EditComment, 1, GETDATE());
+                SELECT SCOPE_IDENTITY()"
 
-                DB.Execute("
-                    INSERT INTO Document_Versions
-                        (DocumentID, VersionNumber, FilePath, EditedBy, EditComment, CreatedAt)
-                    VALUES
-                        (@DocumentID, @VersionNumber, @FilePath, @EditedBy, @EditComment, GETDATE())",
-                    New Dictionary(Of String, Object) From {
-                        {"@DocumentID", CurrentDocID},
-                        {"@VersionNumber", newVersion},
-                        {"@FilePath", relativePath},
-                        {"@EditedBy", CurrentUserID},
-                        {"@EditComment", "New version uploaded"}
-                    })
+                newVersionID = CInt(DB.ExecuteScalar(sqlVersion,
+                New Dictionary(Of String, Object) From {
+                    {"@DocumentID", CurrentDocID},
+                    {"@VersionNumber", newVersion},
+                    {"@FilePath", relativePath},
+                    {"@EditedBy", CurrentUserID},
+                    {"@EditComment", "New version uploaded"}
+                }))
 
             Catch
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "err",
@@ -688,12 +693,13 @@ UploadedBy     = @UploadedBy
             "SELECT FilePath FROM Documents WHERE DocumentID = @DocID",
             New Dictionary(Of String, Object) From {{"@DocID", CurrentDocID}}).ToString()
 
+                'tasnim
                 ' نسجل مين عدل بدون ما نغير الفيرجن
                 DB.Execute("
-            INSERT INTO Document_Versions
-                (DocumentID, VersionNumber, FilePath, EditedBy, EditComment, CreatedAt)
-            VALUES
-                (@DocumentID, @VersionNumber, @FilePath, @EditedBy, @EditComment, GETDATE())",
+                    INSERT INTO Document_Versions
+                        (DocumentID, VersionNumber, FilePath, EditedBy, EditComment, IsFileVersion, CreatedAt)
+                    VALUES
+                        (@DocumentID, @VersionNumber, @FilePath, @EditedBy, @EditComment, 0, GETDATE())",
             New Dictionary(Of String, Object) From {
                 {"@DocumentID", CurrentDocID},
                 {"@VersionNumber", currentVersion},
@@ -765,18 +771,39 @@ UploadedBy     = @UploadedBy
         ' ————————————————————————————
         '  تحديث التاسك إذا كان الإيديت جاي منه
         ' ————————————————————————————
+
+        'tasnim
         If Not String.IsNullOrEmpty(hfAssigneeID.Value) Then
-            DB.Execute("
-        UPDATE Task_Assignees
-        SET Status        = 'Done',
-            UploadedDocID = @DocID,
-            CompletedAt   = GETDATE()
-        WHERE AssigneeID = @AssigneeID",
-        New Dictionary(Of String, Object) From {
-            {"@DocID", CurrentDocID},
-            {"@AssigneeID", CInt(hfAssigneeID.Value)}
-        })
+            If newVersionID > 0 Then
+                DB.Execute("
+            UPDATE Task_Assignees
+            SET Status        = 'Done',
+                UploadedDocID = @DocID,
+                VersionID     = @VersionID,
+                CompletedAt   = GETDATE()
+            WHERE AssigneeID = @AssigneeID",
+            New Dictionary(Of String, Object) From {
+                {"@DocID", CurrentDocID},
+                {"@VersionID", newVersionID},
+                {"@AssigneeID", CInt(hfAssigneeID.Value)}
+            })
+            Else
+                DB.Execute("
+            UPDATE Task_Assignees
+            SET Status        = 'Done',
+                UploadedDocID = @DocID,
+                CompletedAt   = GETDATE()
+            WHERE AssigneeID = @AssigneeID",
+            New Dictionary(Of String, Object) From {
+                {"@DocID", CurrentDocID},
+                {"@AssigneeID", CInt(hfAssigneeID.Value)}
+            })
+            End If
         End If
+        ' ========== إرسال الإشعارات ==========
+        Dim editorName As String = Session("FullName").ToString()
+        SendNotifications(CurrentDocID, txtDocName.Text.Trim(), editorName,
+                  hfAccessListJSON.Value, hfLiaisonAccessJSON.Value)
 
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "saved",
     "Swal.fire({
@@ -895,5 +922,114 @@ UploadedBy     = @UploadedBy
         End Using
         Return sb.ToString()
     End Function
+
+    ' ============================================================
+    '  إرسال الإشعارات للأشخاص اللي Notify = true
+    ' ============================================================
+    Private Sub SendNotifications(docID As Integer, docName As String,
+                                   editorName As String,
+                                   accessListJson As String,
+                                   liaisonJson As String)
+
+        ' جمعي كل الأشخاص اللي Notify = true من الـ JSON
+        Dim notifyPersons As New List(Of (PersonID As Integer, AccessLevel As String))
+
+        ' من Manual Access List
+        If Not String.IsNullOrEmpty(accessListJson) AndAlso accessListJson <> "[]" Then
+            For Each item In Newtonsoft.Json.Linq.JArray.Parse(accessListJson)
+                Dim notify As Boolean = False
+                If item("Notify") IsNot Nothing Then
+                    Boolean.TryParse(item("Notify").ToString(), notify)
+                End If
+                If notify Then
+                    notifyPersons.Add((CInt(item("PersonID")), item("AccessLevel").ToString()))
+                End If
+            Next
+        End If
+
+        ' من Liaison List
+        If Not String.IsNullOrEmpty(liaisonJson) AndAlso liaisonJson <> "[]" Then
+            For Each item In Newtonsoft.Json.Linq.JArray.Parse(liaisonJson)
+                Dim notify As Boolean = False
+                If item("Notify") IsNot Nothing Then
+                    Boolean.TryParse(item("Notify").ToString(), notify)
+                End If
+                If notify Then
+                    notifyPersons.Add((CInt(item("PersonID")), item("AccessLevel").ToString()))
+                End If
+            Next
+        End If
+
+        If notifyPersons.Count = 0 Then Return
+
+        ' لكل شخص → تحقق من التكرار ثم أرسل
+        For Each person In notifyPersons
+
+            ' تحقق: هل أُرسل له إشعار لهذا المستند من نفس المحرر اليوم؟
+            Dim alreadySent As Integer = CInt(DB.ExecuteScalar("
+            SELECT COUNT(*) FROM Notifications
+            WHERE UserID     = @UserID
+              AND DocumentID = @DocID
+              AND CAST(CreatedAt AS DATE) = CAST(GETDATE() AS DATE)",
+                New Dictionary(Of String, Object) From {
+                    {"@UserID", person.PersonID},
+                    {"@DocID", docID}
+                }))
+
+
+            ' بناء نص الإشعار
+            Dim message As String = $"Document ""{docName}"" has been edited by {editorName}. Your access level: {person.AccessLevel}."
+
+            ' حفظ في جدول Notifications
+            ' بعد
+            ' غيري الـ INSERT في SendNotifications
+            ' حفظ في جدول Notifications
+            DB.Execute("
+    INSERT INTO Notifications (UserID, AssigneeID, Message, Type, IsRead, CreatedAt, DocumentID)
+    VALUES (@UserID, @AssigneeID, @Message, 'DocumentEdit', 0, GETDATE(), @DocID)",
+    New Dictionary(Of String, Object) From {
+        {"@UserID", person.PersonID},
+        {"@AssigneeID", DBNull.Value},
+        {"@Message", message},
+        {"@DocID", docID}
+    })
+
+            ' جيبي إيميل الشخص
+            Dim emailResult = DB.ExecuteScalar("
+            SELECT Email FROM Users WHERE UserID = @UserID",
+                New Dictionary(Of String, Object) From {{"@UserID", person.PersonID}})
+
+            If emailResult Is Nothing Then Continue For
+            Dim toEmail As String = emailResult.ToString()
+
+            ' إرسال إيميل Gmail
+            Try
+                Dim mail As New System.Net.Mail.MailMessage()
+                mail.From = New System.Net.Mail.MailAddress("rayatwaissi12@gmail.com", "DocHub")
+                mail.To.Add(toEmail)
+                mail.Subject = $"[DocHub] Document Updated: {docName}"
+                mail.IsBodyHtml = True
+                mail.Body = $"
+                <div style='font-family:sans-serif;padding:20px;'>
+                    <h3 style='color:#1f6fb2;'>📄 Document Updated</h3>
+                    <p><strong>Document:</strong> {docName}</p>
+                    <p><strong>Edited by:</strong> {editorName}</p>
+                    <p><strong>Your access level:</strong> {person.AccessLevel}</p>
+                    <hr/>
+                    <p style='color:#888;font-size:12px;'>DocHub System</p>
+                </div>"
+
+                Dim smtp As New System.Net.Mail.SmtpClient("smtp.gmail.com", 587)
+                smtp.EnableSsl = True
+                smtp.Credentials = New System.Net.NetworkCredential(
+                    "rayatwaissi12@gmail.com", "clzz mzpt qhay ubvy")
+                smtp.Send(mail)
+            Catch
+                ' لو فشل الإيميل، الإشعار الداخلي مسجل — ما نوقف العملية
+            End Try
+
+        Next
+
+    End Sub
 
 End Class

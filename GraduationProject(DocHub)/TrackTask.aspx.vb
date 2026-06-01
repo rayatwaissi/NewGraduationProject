@@ -103,6 +103,7 @@ Public Class TrackTask
 
     ' ───────────────────────────────────────────────
     Private Sub LoadTasks(search As String)
+        Session.Remove("AssigneesMap")
         Dim offset As Integer = (CInt(Session("TrackPage")) - 1) * PageSize
         Dim totalCount As Integer = 0
         Dim tasks As New DataTable()
@@ -204,24 +205,35 @@ Public Class TrackTask
         If safeIDs.Count = 0 Then Return result
 
         Dim sql As String = "
-            SELECT
-                ta.TaskID,
-                ta.AssigneeID,
-                ta.CompletedAt,
-                ta.TargetDocumentID,
-                u.FullName,
-                ta.CanUpload,
-                ta.CanEdit,
-                ta.Status,
-                ta.UploadedDocID,
-                doc.DocumentName     AS UploadedDocName,
-                dt.MicrosoftFormLink AS FormLink
-            FROM Task_Assignees ta
-            INNER JOIN Users           u   ON ta.UserID        = u.UserID
-            INNER JOIN Document_Tasks  dt  ON ta.TaskID        = dt.TaskID
-            LEFT  JOIN Documents       doc ON ta.UploadedDocID = doc.DocumentID
-            WHERE ta.TaskID IN (" & String.Join(",", safeIDs) & ")
-            ORDER BY ta.TaskID, u.FullName"
+    SELECT
+        ta.TaskID,
+        ta.AssigneeID,
+        ta.CompletedAt,
+        ta.TargetDocumentID,
+        u.FullName,
+        ta.CanUpload,
+        ta.CanEdit,
+        ta.Status,
+        ta.UploadedDocID,
+        ta.VersionID,
+        ta.WasDeleted,
+        doc.DocumentName      AS UploadedDocName,
+        doc.IsDeleted         AS DocIsDeleted,
+        dv.IsDeleted          AS VersionIsDeleted,
+        dv.VersionID          AS VersionExists,
+        dt.MicrosoftFormLink  AS FormLink,
+        CASE 
+            WHEN ta.WasDeleted = 1 THEN 1
+            WHEN ta.UploadedDocID IS NOT NULL AND doc.DocumentID IS NULL THEN 1
+            ELSE 0
+        END AS PermanentlyDeleted
+    FROM Task_Assignees ta
+    INNER JOIN Users           u   ON ta.UserID        = u.UserID
+    INNER JOIN Document_Tasks  dt  ON ta.TaskID        = dt.TaskID
+    LEFT  JOIN Documents       doc ON ta.UploadedDocID = doc.DocumentID
+    LEFT  JOIN Document_Versions dv ON ta.VersionID   = dv.VersionID
+    WHERE ta.TaskID IN (" & String.Join(",", safeIDs) & ")
+    ORDER BY ta.TaskID, u.FullName"
 
         Using conn As New SqlConnection(ConnStr)
             conn.Open()
@@ -247,9 +259,127 @@ Public Class TrackTask
     End Function
 
     ' ───────────────────────────────────────────────
+    Protected Sub rptAssignees_ItemDataBound(sender As Object, e As RepeaterItemEventArgs)
+        If e.Item.ItemType <> ListItemType.Item AndAlso
+       e.Item.ItemType <> ListItemType.AlternatingItem Then Return
+
+        Dim row As DataRowView = CType(e.Item.DataItem, DataRowView)
+        Dim fullName As String = row("FullName").ToString()
+        Dim canEdit As Boolean = Convert.ToBoolean(row("CanEdit"))
+        Dim formLink As String = If(IsDBNull(row("FormLink")), "", row("FormLink").ToString())
+        Dim status As String = row("Status").ToString()
+        Dim docName As String = If(IsDBNull(row("UploadedDocName")), "", row("UploadedDocName").ToString())
+        Dim uploadedDocID As String = If(IsDBNull(row("UploadedDocID")), "", row("UploadedDocID").ToString())
+        Dim targetDocID As String = If(IsDBNull(row("TargetDocumentID")), "", row("TargetDocumentID").ToString())
+        Dim versionID As String = If(IsDBNull(row("VersionID")), "", row("VersionID").ToString())
+        Dim versionExists As String = If(IsDBNull(row("VersionExists")), "", row("VersionExists").ToString())
+        Dim versionIsDeleted As Boolean = If(IsDBNull(row("VersionIsDeleted")), False, Convert.ToBoolean(row("VersionIsDeleted")))
+        Dim permanentlyDeleted As Boolean = False
+        If Not IsDBNull(row("PermanentlyDeleted")) Then
+            permanentlyDeleted = Convert.ToBoolean(row("PermanentlyDeleted"))
+        End If
+        ' ── Avatar ──
+        Dim lblAvatar As Label = CType(e.Item.FindControl("lblAvatar"), Label)
+        lblAvatar.Style("background") = "#3F7CAC"
+        Dim parts() As String = fullName.Trim().Split(" "c)
+        Dim initials As String = ""
+        If parts.Length >= 2 Then
+            initials = parts(0)(0).ToString().ToUpper() & parts(1)(0).ToString().ToUpper()
+        ElseIf parts.Length = 1 AndAlso parts(0).Length > 0 Then
+            initials = parts(0)(0).ToString().ToUpper()
+        End If
+        lblAvatar.Text = initials
+        CType(e.Item.FindControl("lblFullName"), Label).Text = fullName
+
+        ' ── Task Type Tag ──
+        Dim lblType As Label = CType(e.Item.FindControl("lblTypeTag"), Label)
+        If formLink <> "" Then
+            lblType.CssClass = "typeTag type-link" : lblType.Text = "Link"
+        ElseIf canEdit Then
+            lblType.CssClass = "typeTag type-edit" : lblType.Text = "Edit"
+        Else
+            lblType.CssClass = "typeTag type-upload" : lblType.Text = "Upload"
+        End If
+
+
+        ' ── Document / Link Column ──
+        Dim lblFile As Literal = CType(e.Item.FindControl("lblFileStatus"), Literal)
+
+        If formLink <> "" Then
+            ' ── نوع Link ──
+            If status = "Done" Then
+                lblFile.Text = "<a href='" & Server.HtmlEncode(formLink) & "' target='_blank' class='linkBtn'>🔗 Open Link</a>"
+            Else
+                lblFile.Text = "<span class='noFile'>Not submitted yet</span>"
+            End If
+
+        ElseIf canEdit Then
+            If status = "Pending" Then
+                If targetDocID <> "" Then
+                    lblFile.Text = "<a href='DocView.aspx?id=" & targetDocID & "' target='_blank' class='fileBtn'>📄 View Target Doc</a>"
+                Else
+                    lblFile.Text = "<span class='noFile'>Not edited yet</span>"
+                End If
+            Else
+                If permanentlyDeleted OrElse (versionID <> "" AndAlso versionExists = "") Then
+                    lblFile.Text = "<span class='noFile'>🗑 Permanently Deleted</span>"
+                ElseIf versionID = "" AndAlso uploadedDocID = "" Then
+                    lblFile.Text = "<span class='noFile'>Not edited yet</span>"
+                ElseIf versionIsDeleted Then
+                    lblFile.Text = "<span class='noFile'>🗑 File in Recycle Bin</span>"
+                ElseIf uploadedDocID <> "" Then
+                    Dim viewName As String = If(docName <> "", docName, "View Edited Doc")
+                    lblFile.Text = "<a href='DocView.aspx?id=" & uploadedDocID & "' target='_blank' class='fileBtn'>📄 " &
+                                   Server.HtmlEncode(viewName) & "</a>"
+                Else
+                    lblFile.Text = "<span class='noFile'>🗑 Permanently Deleted</span>"
+                End If
+            End If
+
+        Else
+            ' ── نوع Upload ──
+            If status = "Pending" Then
+                lblFile.Text = "<span class='noFile'>Not uploaded yet</span>"
+            Else
+                If permanentlyDeleted OrElse (versionID <> "" AndAlso versionExists = "") Then
+                    lblFile.Text = "<span class='noFile'>🗑 Permanently Deleted</span>"
+                ElseIf versionID = "" AndAlso uploadedDocID = "" Then
+                    lblFile.Text = "<span class='noFile'>Not uploaded yet</span>"
+                ElseIf versionIsDeleted Then
+                    lblFile.Text = "<span class='noFile'>🗑 File in Recycle Bin</span>"
+                ElseIf uploadedDocID <> "" Then
+                    Dim viewName As String = If(docName <> "", docName, "View Uploaded Doc")
+                    lblFile.Text = "<a href='DocView.aspx?id=" & uploadedDocID & "' target='_blank' class='fileBtn'>📄 " &
+                                   Server.HtmlEncode(viewName) & "</a>"
+                Else
+                    lblFile.Text = "<span class='noFile'>🗑 Permanently Deleted</span>"
+                End If
+            End If
+        End If
+
+        ' ── Status ──
+        Dim lblSt As Label = CType(e.Item.FindControl("lblStatus"), Label)
+        If status = "Done" Then
+            lblSt.CssClass = "statusDone" : lblSt.Text = "✅ Done"
+        Else
+            lblSt.CssClass = "statusPend" : lblSt.Text = "⏳ Pending"
+        End If
+
+        ' ── Completed At ──
+        Dim lblCompletedAt As Label = CType(e.Item.FindControl("lblCompletedAt"), Label)
+        If status = "Done" AndAlso Not IsDBNull(row("CompletedAt")) Then
+            lblCompletedAt.Text = Convert.ToDateTime(row("CompletedAt")).ToString("MMM dd, yyyy")
+        Else
+            lblCompletedAt.Text = "Not yet"
+        End If
+
+
+    End Sub
+
+    ' ───────────────────────────────────────────────
     Protected Sub rptTasks_ItemDataBound(sender As Object, e As RepeaterItemEventArgs)
         If e.Item.ItemType <> ListItemType.Item AndAlso
-           e.Item.ItemType <> ListItemType.AlternatingItem Then Return
+       e.Item.ItemType <> ListItemType.AlternatingItem Then Return
 
         Dim row As DataRowView = CType(e.Item.DataItem, DataRowView)
         Dim taskID As Integer = CInt(row("TaskID"))
@@ -260,18 +390,16 @@ Public Class TrackTask
         CType(e.Item.FindControl("lblTaskIcon"), Label).Text = If(formLink = "", "📄 ", "🔗 ")
         CType(e.Item.FindControl("lblTaskName"), Label).Text = row("RequestedDocName").ToString()
 
-        ' ── Dept و Program: هلأ قيم مدمجة بفاصلة لو أكثر من واحد ──
         CType(e.Item.FindControl("lblDept"), Label).Text =
-            If(IsDBNull(row("DeptNames")) OrElse row("DeptNames").ToString() = "",
-               "-", row("DeptNames").ToString())
+        If(IsDBNull(row("DeptNames")) OrElse row("DeptNames").ToString() = "",
+           "-", row("DeptNames").ToString())
         CType(e.Item.FindControl("lblProgram"), Label).Text =
-            If(IsDBNull(row("ProgramNames")) OrElse row("ProgramNames").ToString() = "",
-               "-", row("ProgramNames").ToString())
-
+        If(IsDBNull(row("ProgramNames")) OrElse row("ProgramNames").ToString() = "",
+           "-", row("ProgramNames").ToString())
         CType(e.Item.FindControl("lblCategory"), Label).Text =
-            If(IsDBNull(row("CategoryName")), "-", row("CategoryName").ToString())
+        If(IsDBNull(row("CategoryName")), "-", row("CategoryName").ToString())
         CType(e.Item.FindControl("lblCreatedBy"), Label).Text =
-            If(IsDBNull(row("CreatedByName")), "-", row("CreatedByName").ToString())
+        If(IsDBNull(row("CreatedByName")), "-", row("CreatedByName").ToString())
 
         Dim isCompleted As Boolean = (total > 0 AndAlso done = total)
         Dim lblBadge As Label = CType(e.Item.FindControl("lblBadge"), Label)
@@ -304,108 +432,8 @@ Public Class TrackTask
         Dim map = TryCast(Session("AssigneesMap"), Dictionary(Of Integer, DataTable))
         Dim rptA As Repeater = CType(e.Item.FindControl("rptAssignees"), Repeater)
         rptA.DataSource = If(map IsNot Nothing AndAlso map.ContainsKey(taskID),
-                             map(taskID), New DataTable())
+                         map(taskID), New DataTable())
         rptA.DataBind()
-    End Sub
-
-    ' ───────────────────────────────────────────────
-    Protected Sub rptAssignees_ItemDataBound(sender As Object, e As RepeaterItemEventArgs)
-        If e.Item.ItemType <> ListItemType.Item AndAlso
-           e.Item.ItemType <> ListItemType.AlternatingItem Then Return
-
-        Dim row As DataRowView = CType(e.Item.DataItem, DataRowView)
-        Dim fullName As String = row("FullName").ToString()
-        Dim canEdit As Boolean = Convert.ToBoolean(row("CanEdit"))
-        Dim formLink As String = If(IsDBNull(row("FormLink")), "", row("FormLink").ToString())
-        Dim status As String = row("Status").ToString()
-        Dim docName As String = If(IsDBNull(row("UploadedDocName")), "", row("UploadedDocName").ToString())
-        Dim uploadedDocID As String = If(IsDBNull(row("UploadedDocID")), "", row("UploadedDocID").ToString())
-        Dim targetDocID As String = If(IsDBNull(row("TargetDocumentID")), "", row("TargetDocumentID").ToString())
-
-        ' ── Avatar ──
-        Dim lblAvatar As Label = CType(e.Item.FindControl("lblAvatar"), Label)
-        lblAvatar.Style("background") = "#3F7CAC"
-        Dim parts() As String = fullName.Trim().Split(" "c)
-        Dim initials As String = ""
-        If parts.Length >= 2 Then
-            initials = parts(0)(0).ToString().ToUpper() & parts(1)(0).ToString().ToUpper()
-        ElseIf parts.Length = 1 AndAlso parts(0).Length > 0 Then
-            initials = parts(0)(0).ToString().ToUpper()
-        End If
-        lblAvatar.Text = initials
-        CType(e.Item.FindControl("lblFullName"), Label).Text = fullName
-
-        ' ── Task Type Tag ──
-        Dim lblType As Label = CType(e.Item.FindControl("lblTypeTag"), Label)
-        If formLink <> "" Then
-            lblType.CssClass = "typeTag type-link" : lblType.Text = "Link"
-        ElseIf canEdit Then
-            lblType.CssClass = "typeTag type-edit" : lblType.Text = "Edit"
-        Else
-            lblType.CssClass = "typeTag type-upload" : lblType.Text = "Upload"
-        End If
-
-        ' ── Document / Link Column ──
-        Dim lblFile As Literal = CType(e.Item.FindControl("lblFileStatus"), Literal)
-
-        If formLink <> "" Then
-            ' ── نوع Link ──
-            If status = "Done" Then
-                lblFile.Text = "<a href='" & Server.HtmlEncode(formLink) & "' target='_blank' class='linkBtn'>🔗 Open Link</a>"
-            Else
-                lblFile.Text = "<span class='noFile'>Not submitted yet</span>"
-            End If
-
-        ElseIf canEdit Then
-            ' ── نوع Edit ──
-            ' Done: نعرض الملف المعدّل تلقائي (UploadedDocID أولاً، وإلا TargetDocumentID)
-            ' Pending: "Not edited yet" بدون رابط
-            If status = "Done" Then
-                If uploadedDocID <> "" Then
-                    Dim viewName As String = If(docName <> "", docName, "View Edited Doc")
-                    lblFile.Text = "<a href='DocView.aspx?docID=" & uploadedDocID &
-                                   "' target='_blank' class='fileBtn'>📄 " &
-                                   Server.HtmlEncode(viewName) & "</a>"
-                ElseIf targetDocID <> "" Then
-                    lblFile.Text = "<a href='DocView.aspx?docID=" & targetDocID &
-                                   "' target='_blank' class='fileBtn'>📄 View Edited Doc</a>"
-                Else
-                    lblFile.Text = "<span class='reviewed'>✅ Done</span>"
-                End If
-            Else
-                ' Pending → مو عمل ايديت لسا
-                lblFile.Text = "<span class='noFile'>Not edited yet</span>"
-            End If
-
-        Else
-            ' ── نوع Upload ──
-            If status = "Done" AndAlso uploadedDocID <> "" Then
-                Dim viewName As String = If(docName <> "", docName, "View Document")
-                lblFile.Text = "<a href='DocView.aspx?docID=" & uploadedDocID &
-                               "' target='_blank' class='fileBtn'>📄 " &
-                               Server.HtmlEncode(viewName) & "</a>"
-            ElseIf status = "Done" Then
-                lblFile.Text = "<span class='reviewed'>✅ Uploaded</span>"
-            Else
-                lblFile.Text = "<span class='noFile'>Not uploaded yet</span>"
-            End If
-        End If
-
-        ' ── Status ──
-        Dim lblSt As Label = CType(e.Item.FindControl("lblStatus"), Label)
-        If status = "Done" Then
-            lblSt.CssClass = "statusDone" : lblSt.Text = "✅ Done"
-        Else
-            lblSt.CssClass = "statusPend" : lblSt.Text = "⏳ Pending"
-        End If
-
-        ' ── Completed At ──
-        Dim lblCompletedAt As Label = CType(e.Item.FindControl("lblCompletedAt"), Label)
-        If status = "Done" AndAlso Not IsDBNull(row("CompletedAt")) Then
-            lblCompletedAt.Text = Convert.ToDateTime(row("CompletedAt")).ToString("MMM dd, yyyy")
-        Else
-            lblCompletedAt.Text = "Not yet"
-        End If
     End Sub
 
     ' ───────────────────────────────────────────────

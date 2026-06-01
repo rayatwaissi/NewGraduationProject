@@ -180,7 +180,6 @@
                 Text="Sign In"
                 OnClick="btnLogin_Click"/>
 
-            <p class="footer-note">Having trouble? Contact your system administrator.</p>
         </div>
     </div>
 

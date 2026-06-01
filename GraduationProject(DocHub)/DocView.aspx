@@ -1,6 +1,5 @@
-﻿
-
-<%@ Page Title="View Document" Language="vb" MasterPageFile="~/CommonBar.Master" AutoEventWireup="false" CodeBehind="ViewDocument.aspx.vb" Inherits="GraduationProject_DocHub_.ViewDocument" %>
+﻿<%@ Page Title="DocView" Language="vb" MasterPageFile="~/CommonBar.Master" AutoEventWireup="false" CodeBehind="DocView.aspx.vb"
+Inherits="GraduationProject_DocHub_.DocView" %>
 
 <asp:Content ID="HeadContent" ContentPlaceHolderID="HeadContent" runat="server">
 <style>
@@ -33,8 +32,6 @@
     .btn-danger { background:#fee2e2; color:#dc2626; border:1px solid #fecaca; }
     .btn-danger:hover { background:#fecaca; }
     .btn-sm { font-size:12.5px; padding:6px 14px; }
-    .btn-whatsapp { color:#16a34a; border-color:#86efac; }
-    .btn-whatsapp:hover { background:#f0fdf4; }
 
     .badge { display:inline-block; padding:2px 9px; border-radius:10px; font-size:11.5px; font-weight:600; }
     .badge-blue   { background:#dbeafe; color:#1e40af; }
@@ -47,70 +44,87 @@
     }
 </style>
 </asp:Content>
-<asp:Content ID="ContentPlaceHolder1" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-    <!--JavaScript-->
-     <script>
-         function toggleShare() {
-             var d = document.getElementById('shareDropdown');
-             d.style.display = d.style.display === 'none' ? 'block' : 'none';
-         }
 
-         document.addEventListener('click', function (e) {
-             var dropdown = document.getElementById('shareDropdown');
-             if (!e.target.closest('#shareDropdown') && !e.target.closest('button')) {
-                 dropdown.style.display = 'none';
-             }
-         });
-     </script>
+<asp:Content ID="ContentPlaceHolder1" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
+<asp:HiddenField ID="hfCurrentVersionID" runat="server" />
+    <script>
+        function printDoc() {
+            var frame = document.getElementById('<%= docFrame.ClientID %>');
+            if (!frame || !frame.src || frame.src === '') {
+                alert('No document to print.');
+                return;
+            }
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        }
+
+        function toggleShare() {
+            var d = document.getElementById('shareDropdown');
+            d.style.display = d.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function switchPreview(filePath, versionID) {
+            var frame = document.getElementById('<%= docFrame.ClientID %>');
+                if (frame) {
+                    frame.src = filePath;
+                }
+                document.getElementById('<%= hfCurrentFilePath.ClientID %>').value = filePath;
+                document.getElementById('<%= hfCurrentVersionID.ClientID %>').value = versionID;
+        }
+
+        document.addEventListener('click', function (e) {
+            var dropdown = document.getElementById('shareDropdown');
+            if (!e.target.closest('#shareDropdown') && !e.target.closest('button')) {
+                dropdown.style.display = 'none';
+            }
+        });
+    </script>
 
     <div class="topbar">
         <div class="topbar-title">View Document</div>
         <div class="topbar-right" style="display:flex;gap:8px;flex-wrap:wrap;">
 
+            <%-- Print — only shown for PDF files (controlled from backend) --%>
+            <asp:Panel ID="pnlPrint" runat="server">
+                <button type="button" class="btn btn-outline btn-sm" onclick="printDoc();">&#128424; Print</button>
+            </asp:Panel>
 
-        <!--TopBar Buttons-->
-        <asp:LinkButton ID="btnPrint" runat="server" CssClass="btn btn-outline btn-sm"
-             OnClientClick="window.print(); return false;">🖨 Print
-        </asp:LinkButton>
+            <%-- Download — shown based on access level --%>
+            <asp:LinkButton ID="btnDownload" runat="server" CssClass="btn btn-outline btn-sm"
+                OnClick="btnDownload_Click">&#11015; Download
+            </asp:LinkButton>
 
-        <asp:LinkButton ID="btnDownload" runat="server" CssClass="btn btn-outline btn-sm"
-            OnClick="btnDownload_Click" Visible="true">⬇ Download
-        </asp:LinkButton>
+            <%-- Edit — shown for uploader or users with Edit/Full Access --%>
+            <asp:LinkButton ID="btnEdit" runat="server" CssClass="btn btn-outline btn-sm"
+                OnClick="btnEdit_Click">&#9999; Edit
+            </asp:LinkButton>
 
-        <asp:LinkButton ID="btnEdit" runat="server" CssClass="btn btn-outline btn-sm"
-            OnClick="btnEdit_Click" Visible="true">✏️ Edit
-        </asp:LinkButton>
-        
-        <asp:LinkButton ID="btnDelete" runat="server" CssClass="btn btn-danger btn-sm"
-            OnClick="btnDelete_Click" Visible="true"
-            OnClientClick="return confirm('Are you sure you want to delete this document?');">🗑 Delete
-        </asp:LinkButton>  
+            <%-- Delete — shown based on role rules --%>
+            <asp:LinkButton ID="btnDelete" runat="server" CssClass="btn btn-danger btn-sm"
+                OnClick="btnDelete_Click"
+                OnClientClick="return confirm('Are you sure you want to delete this document?');">&#128465; Delete
+            </asp:LinkButton>
 
-<%-- Share Dropdown --%>
-<div style="position:relative;display:inline-block;">
-    <button class="btn btn-outline btn-sm" onclick="toggleShare(); return false;">📤 Share ▾</button>
-    <div id="shareDropdown" style="display:none;position:absolute;right:0;top:110%;background:white;border:1.5px solid var(--gray-200);border-radius:10px;box-shadow:var(--shadow-sm);min-width:200px;z-index:100;overflow:hidden;">
-        
-        <%-- WhatsApp --%>
-        <asp:LinkButton ID="btnWhatsApp" runat="server"
-            OnClick="btnShareWhatsApp_Click"
-            style="display:flex;align-items:center;gap:8px;padding:11px 16px;width:100%;background:#f0fdf4;color:#16a34a;font-weight:600;font-size:13px;border:none;cursor:pointer;text-decoration:none;">
-            💬 Share via WhatsApp
-        </asp:LinkButton>
+            <%-- Share Dropdown --%>
+            <asp:Panel ID="pnlShare" runat="server">
+                <div style="position:relative;display:inline-block;">
+                    <button class="btn btn-outline btn-sm" onclick="toggleShare(); return false;">&#128228; Share &#9660;</button>
+                    <div id="shareDropdown" style="display:none;position:absolute;right:0;top:110%;background:white;border:1.5px solid var(--gray-200);border-radius:10px;box-shadow:var(--shadow-sm);min-width:200px;z-index:100;overflow:hidden;">
 
-        <%-- Email --%>
-        <asp:LinkButton ID="btnEmail" runat="server"
-            OnClick="btnShareEmail_Click"
-            style="display:flex;align-items:center;gap:8px;padding:11px 16px;width:100%;background:#eff6ff;color:#1d4ed8;font-weight:600;font-size:13px;border:none;cursor:pointer;text-decoration:none;">
-            📧 Share via Email
-        </asp:LinkButton>
+                        <asp:LinkButton ID="btnEmail" runat="server"
+                            OnClick="btnShareEmail_Click"
+                            style="display:flex;align-items:center;gap:8px;padding:11px 16px;width:100%;background:#eff6ff;color:#1d4ed8;font-weight:600;font-size:13px;border:none;cursor:pointer;text-decoration:none;">
+                            &#128231; Share via Email
+                        </asp:LinkButton>
 
-    </div>
-</div>
+                    </div>
+                </div>
+            </asp:Panel>
 
         </div>
     </div>
 
+    <asp:HiddenField ID="hfCurrentFilePath" runat="server" />
     <div class="content-area">
 
         <%-- Breadcrumb --%>
@@ -124,7 +138,7 @@
 
         <div class="doc-layout">
 
-            <%--PREVIEW--%>
+            <%-- Document Preview --%>
             <div>
                 <div class="card" style="overflow:hidden;">
                     <div class="preview-toolbar">
@@ -133,20 +147,23 @@
                             <asp:Label ID="lblFileType" runat="server" CssClass="badge badge-gray" />
                         </div>
                     </div>
-                    <%-- iframe --%>
-                    <iframe id="docFrame" runat="server"
-                        class="preview-frame"
-                        allowfullscreen="true">
-                    </iframe>
+                    <iframe id="docFrame" runat="server" class="preview-frame" allowfullscreen="true"></iframe>
+                    <asp:Panel ID="pnlNoPreview" runat="server" Visible="false"
+                        style="height:300px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--gray-400);">
+                        <div style="font-size:40px;">📄</div>
+                        <div style="font-size:14px;font-weight:600;">Preview not available for this file type</div>
+                        <div style="font-size:12px;">Please download the file to view it</div>
+                    </asp:Panel>
                 </div>
             </div>
+
+            <%-- Right Panel --%>
             <div style="display:flex;flex-direction:column;gap:14px;">
 
                 <%-- Document Info --%>
                 <div class="card">
                     <div class="card-header"><h3>Document Info</h3></div>
                     <div style="padding:12px 16px;">
-
                         <div class="meta-row">
                             <span class="meta-label">Name</span>
                             <asp:Label ID="lblDocName" runat="server" CssClass="meta-value" />
@@ -157,7 +174,7 @@
                         </div>
                         <div class="meta-row">
                             <span class="meta-label">Program</span>
-                            <asp:Label ID="lblProgram" runat="server" CssClass="meta-value" />
+                            <asp:Literal ID="lblProgram" runat="server" Mode="PassThrough" />
                         </div>
                         <div class="meta-row">
                             <span class="meta-label">Category</span>
@@ -183,28 +200,22 @@
                             <span class="meta-label">Access</span>
                             <asp:Label ID="lblAccess" runat="server" CssClass="badge badge-blue" />
                         </div>
-
                     </div>
                 </div>
 
                 <%-- Versions --%>
                 <div class="card">
-                    <div class="card-header"><h3> Versions</h3></div>
-                    <asp:Repeater ID="repVersions" runat="server">
+                    <div class="card-header"><h3>Versions</h3></div>
+                    <asp:Repeater ID="repVersions" runat="server" OnItemCommand="repVersions_ItemCommand">
                         <ItemTemplate>
-                            <div class="version-item">
-                                <div class='version-badge <%# If(CBool(Eval("IsLatest")), "current", "") %>'>
-                                    v<%# Eval("VersionNumber") %> <%# If(CBool(Eval("IsLatest")), "⭐", "") %>
+                                <div class="version-item" style="cursor:pointer;"
+                                    onclick="switchPreview('<%# ResolveUrl(Eval("FilePath").ToString()) %>', '<%# Eval("VersionID") %>')">
+                                    <div class='version-badge <%# If(CBool(Eval("IsLatest")), "current", "") %>'>                                    v<%# Eval("VersionNumber") %> <%# If(CBool(Eval("IsLatest")), "&#11088;", "") %>
                                 </div>
                                 <div class="version-info">
                                     <div class="v-title"><%# If(CBool(Eval("IsLatest")), "Current — ", "") %><%# CDate(Eval("UploadDate")).ToString("MMM dd") %></div>
                                     <div class="v-meta"><%# Eval("UploadedBy") %> · <%# Eval("Notes") %></div>
                                 </div>
-                                <asp:LinkButton ID="btnDownloadVersion" runat="server"
-                                    CssClass="btn btn-outline btn-sm"
-                                    CommandName="DownloadVersion"
-                                    CommandArgument='<%# Eval("VersionID") %>'
-                                    Visible='<%# CBool(Eval("CanDownload")) %>'>⬇</asp:LinkButton>
                             </div>
                         </ItemTemplate>
                     </asp:Repeater>
@@ -213,4 +224,5 @@
             </div>
         </div>
     </div>
+
 </asp:Content>

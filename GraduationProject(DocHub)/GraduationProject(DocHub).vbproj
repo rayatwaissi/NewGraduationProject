@@ -374,7 +374,7 @@
     </Compile>
     <Compile Include="Users.aspx.vb">
       <DependentUpon>Users.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
   </ItemGroup>
   <ItemGroup>
